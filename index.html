@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出账规则管理</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/element-ui.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: #fff;
+    color: #303133;
+    font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    font-size: 14px;
+  }
+  [v-cloak] { display: none; }
+
+  /* 顶部导航 */
+  .top-bar {
+    height: 46px;
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 14px;
+  }
+  .home-tag {
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    padding: 3px 12px;
+    color: #606266;
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .top-sep { width: 1px; height: 16px; background: #e4e7ed; }
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #409eff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .nav-tab .tab-close { color: #c0c4cc; font-size: 13px; }
+  .top-caret { color: #909399; font-size: 12px; cursor: pointer; }
+  .top-space { flex: 1; }
+
+  .page { padding: 12px 16px 24px; }
+  .rule-view .page { padding: 0 0 24px; }
+  .biz-tabs .el-tabs__header { margin-bottom: 12px; }
+  .biz-tabs .el-tabs__item { font-size: 14px; height: 32px; line-height: 32px; }
+
+  /* 说明条 */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #eef0ff;
+    border: 1px solid #e3e6ff;
+    border-radius: 4px;
+    padding: 8px 12px;
+    color: #606266;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .notice .el-icon-info { color: #5a6bd8; font-size: 15px; margin-top: 1px; }
+  .notice-close { margin-left: auto; cursor: pointer; color: #909399; font-size: 13px; }
+  .notice-close:hover { color: #303133; }
+
+  /* 筛选区 */
+  .filter-panel { padding: 16px 2px 14px; border-bottom: 1px solid #f0f0f0; }
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-bottom: 12px;
+  }
+  .filter-row:last-child { margin-bottom: 0; }
+  .filter-item { display: flex; align-items: center; gap: 8px; }
+  .filter-label { color: #606266; white-space: nowrap; font-size: 13px; }
+  .date-range { width: 260px; }
+
+  /* 表格区 */
+  .table-panel { padding-top: 14px; }
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .table-toolbar .settings { color: #909399; cursor: pointer; font-size: 15px; }
+  .table-toolbar .settings:hover { color: #409eff; }
+
+  .el-table th.el-table__cell {
+    background: #f2f4ff !important;
+    color: #303133;
+    font-weight: 600;
+  }
+  .el-table .cell { padding-left: 10px; padding-right: 10px; }
+  .el-table td.el-table__cell { padding: 8px 0; }
+  .el-table--border th.el-table__cell, .el-table--border td.el-table__cell { border-right: none !important; }
+  .el-table--border .el-table__cell:first-child { border-left: none !important; }
+  .el-table--border::after { display: none; }
+  .cell-line { font-size: 12px; color: #909399; line-height: 19px; white-space: nowrap; }
+  .cell-line .k { color: #a6a9b0; }
+  .remark-cell { font-size: 12px; color: #909399; line-height: 18px; word-break: break-all; }
+  .rule-tips { line-height: 20px; white-space: nowrap; font-size: 12px; }
+  .rule-cell { cursor: help; border-bottom: 1px dashed #c0c4cc; }
+  .rule-head-tip { color: #909399; margin-left: 2px; }
+  .col-popover { font-size: 13px; }
+  .col-pop-head { display: flex; align-items: center; justify-content: space-between; color: #909399; font-size: 12px; padding-bottom: 8px; border-bottom: 1px solid #ebeef5; }
+  .col-pop-head i { cursor: pointer; font-size: 14px; }
+  .col-pop-head i:hover { color: #409eff; }
+  .col-pop-list { max-height: 260px; overflow: auto; padding: 6px 0; }
+  .col-pop-item { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; }
+  .col-pop-item:hover { background: #f5f7fa; }
+  .col-popover .el-checkbox__label { color: #409eff; }
+  .col-drag-handle { color: #c0c4cc; cursor: move; }
+  .col-move { color: #c0c4cc; cursor: pointer; margin-right: 4px; }
+  .col-move:hover { color: #409eff; }
+  .col-pop-foot { display: flex; justify-content: flex-end; gap: 6px; padding-top: 8px; border-top: 1px solid #ebeef5; }
+  .col-setting-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .col-setting-item { display: flex; align-items: center; gap: 8px; }
+  .col-setting-item .col-name { width: 88px; flex: none; color: #606266; font-size: 13px; }
+  .col-setting-item .col-unit { color: #909399; font-size: 12px; }
+  .op-link { color: #409eff; font-size: 13px; cursor: pointer; margin-right: 12px; }
+  .op-link:hover { color: #66b1ff; text-decoration: underline; }
+
+  .pagination-wrap { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .pagination-wrap .el-pagination { padding: 0; }
+
+  .dialog-footer { text-align: right; }
+  .log-dialog .el-dialog__body { padding-top: 8px; }
+
+  /* 侧边栏布局 */
+  .layout { display: flex; height: calc(100vh - 46px); position: relative; }
+  .sidebar { width: 200px; flex: none; border-right: 1px solid #e8e8e8; background: #fff; overflow: hidden; transition: width .3s ease; }
+  .sidebar.is-collapsed { width: 0; border-right: none; }
+  .sidebar .el-menu { border-right: none; width: 200px; }
+  .sidebar-handle { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 14px; height: 48px; background: #fff; border: 1px solid #e8e8e8; border-left: none; border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #909399; z-index: 10; }
+  .sidebar-handle:hover { color: #409eff; }
+  .sidebar-toggle { font-size: 18px; cursor: pointer; color: #606266; margin-right: 2px; }
+  .sidebar-toggle:hover { color: #409eff; }
+  .main { flex: 1; min-width: 0; overflow: auto; }
+  .placeholder-card { background: #fff; border: 1px solid #ebeef5; border-radius: 4px; padding: 24px; }
+  .placeholder-card h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #303133; }
+  .placeholder-card p { margin: 0; color: #909399; font-size: 13px; }
+
+  /* 应收费用明细 */
+  .fee-view { background: #fff; min-height: calc(100vh - 90px); padding: 12px 16px; box-sizing: border-box; }
+  .fee-title { font-size: 13px; font-weight: 600; color: #409eff; margin-bottom: 10px; }
+  .fee-title::before { content: '■'; font-size: 10px; margin-right: 6px; vertical-align: 1px; }
+  .fee-info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 20px; margin-bottom: 16px; }
+  .fee-info-item { display: flex; align-items: center; min-width: 0; font-size: 12px; color: #303133; }
+  .fee-info-item label { flex: none; color: #909399; margin-right: 4px; }
+  .fee-info-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fee-tip { flex: none; margin-left: 2px; color: #c0c4cc; font-size: 12px; cursor: help; }
+  .fee-table th.el-table__cell { background: #eef0ff !important; color: #303133; font-weight: 600; }
+  .fee-table .cell { font-size: 12px; padding-left: 8px; padding-right: 8px; }
+  .fee-table td.el-table__cell { padding: 5px 0; }
+  .fee-footer { display: flex; justify-content: center; margin-top: 18px; }
+
+  /* OA 流程申请 */
+  .oa-status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .oa-table .cell { font-size: 11px; padding-left: 6px; padding-right: 6px; }
+  .oa-table td.el-table__cell { padding: 6px 0; }
+  .oa-status { font-size: 11px; }
+  .oa-status--pass { color: #67c23a; }
+  .oa-status--ing, .oa-status--push { color: #409eff; }
+  .oa-status--fail { color: #f56c6c; }
+  .oa-status--warn { color: #e6a23c; }
+  .oa-status--gray { color: #909399; }
+
+  /* OA 新增弹窗 */
+  .oa-dialog .el-dialog__body { padding: 10px 20px; }
+  .oa-form-section { border-bottom: 1px solid #ebeef5; padding-bottom: 12px; margin-bottom: 12px; }
+  .oa-form-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .oa-form-head strong { font-size: 13px; color: #409eff; }
+  .oa-form-head .del { color: #409eff; cursor: pointer; font-size: 12px; }
+  .oa-form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 12px; }
+  .oa-form-item { display: flex; align-items: center; gap: 6px; }
+  .oa-form-item > label { width: 68px; flex: none; color: #606266; font-size: 12px; text-align: right; }
+  .oa-form-item .req { color: #f56c6c; margin-right: 2px; }
+  .oa-form-item .ctrl { flex: 1; min-width: 0; }
+  .oa-form-extra { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; }
+  .oa-form-extra > label { width: 68px; flex: none; color: #606266; font-size: 12px; text-align: right; }
+  .oa-form-extra .ctrl { flex: 1; min-width: 0; }
+  .oa-add-section { background: #eef0ff; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #409eff; font-size: 18px; }
+  .oa-err { color: #f56c6c; font-size: 11px; margin-top: 2px; }
+  .oa-detail-wrap { margin-top: 10px; }
+  .oa-detail-table .cell { padding-left: 6px; padding-right: 6px; }
+
+  /* OA 详情弹窗 */
+  .oa-detail-dialog .el-dialog__body { padding: 10px 20px; max-height: calc(100vh - 130px); overflow: auto; }
+  .oa-detail-dialog .el-dialog__footer { text-align: center !important; padding-top: 4px; }
+  .oa-detail-dialog .dialog-footer { text-align: center !important; }
+  .oa-detail-title { font-size: 13px; font-weight: 600; color: #409eff; margin: 2px 0 10px; }
+  .oa-detail-title::before { content: '■'; font-size: 10px; margin-right: 6px; vertical-align: 1px; }
+  .oa-info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; margin-bottom: 14px; }
+  .oa-info-item { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
+  .oa-info-item label { width: 62px; flex: none; color: #909399; text-align: right; }
+  .oa-info-item span { flex: 1; min-width: 0; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .oa-detail-table-wrap { margin-bottom: 14px; }
+  .oa-detail-view-table th.el-table__cell { background: #eef0ff !important; color: #303133; font-weight: 600; }
+  .oa-detail-view-table td.el-table__cell { padding: 5px 0; }
+  .oa-detail-view-table .cell { font-size: 12px; padding-left: 8px; padding-right: 8px; }
+  .oa-detail-pagination { display: flex; justify-content: flex-start; margin-top: 10px; }
+  .oa-detail-pagination .el-pagination { padding: 0; }
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+
+  <div class="top-bar">
+    <i :class="sidebarCollapsed ? 'el-icon-s-unfold' : 'el-icon-s-fold'" class="sidebar-toggle" title="展开/收起菜单" @click="sidebarCollapsed = !sidebarCollapsed"></i>
+    <div class="home-tag">主页</div>
+    <div class="top-sep"></div>
+    <div class="nav-tab">
+      <i class="el-icon-s-grid"></i>
+      <span>{{ currentMenuLabel }}</span>
+      <i class="el-icon-close tab-close"></i>
+    </div>
+    <div class="top-caret"><i class="el-icon-arrow-down"></i></div>
+    <div class="top-space"></div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" :class="{ 'is-collapsed': sidebarCollapsed }">
+      <el-menu :default-active="activeMenu" @select="onMenuSelect">
+        <el-menu-item index="oa">OA流程申请</el-menu-item>
+        <el-menu-item index="rule">出账规则</el-menu-item>
+        <el-menu-item index="fee">应收费用明细</el-menu-item>
+      </el-menu>
+    </aside>
+    <div v-if="sidebarCollapsed" class="sidebar-handle" title="展开菜单" @click="sidebarCollapsed = false">
+      <i class="el-icon-arrow-right"></i>
+    </div>
+    <main class="main">
+      <div class="page" v-show="activeMenu === 'rule'">
+        <el-tabs v-model="activeTab" class="biz-tabs">
+          <el-tab-pane label="中转代发" name="transfer" lazy><rule-view :transfer="true"></rule-view></el-tab-pane>
+          <el-tab-pane label="海外仓储" name="overseas" lazy><rule-view></rule-view></el-tab-pane>
+          <el-tab-pane label="转运业务" name="shipping" lazy><rule-view></rule-view></el-tab-pane>
+        </el-tabs>
+      </div>
+      <div class="page" v-show="activeMenu === 'oa'">
+        <oa-view></oa-view>
+      </div>
+      <div class="page" v-show="activeMenu === 'fee'">
+        <fee-view @back="onFeeBack"></fee-view>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="text/x-template" id="oa-view-tpl">
+<div class="oa-view">
+  <div class="filter-panel">
+    <div class="oa-status-row">
+      <span class="filter-label">状态：</span>
+      <el-radio-group v-model="activeStatus" size="mini" @change="onStatusChange">
+        <el-radio-button v-for="s in statusTabs" :key="s" :label="s"></el-radio-button>
+      </el-radio-group>
+    </div>
+    <div class="filter-row">
+      <div class="filter-item">
+        <span class="filter-label">申请单号：</span>
+        <el-input v-model="filters.applyNo" placeholder="请输入申请单号" clearable style="width:170px"></el-input>
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">蓝凌单号：</span>
+        <el-input v-model="filters.bleNo" placeholder="请输入蓝凌单号" clearable style="width:170px"></el-input>
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">客户代码：</span>
+        <el-input v-model="filters.custCode" placeholder="多个用逗号分隔，最大支持200个" clearable style="width:220px"></el-input>
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">服务场景：</span>
+        <el-select v-model="filters.scene" clearable placeholder="请选择服务场景" style="width:170px">
+          <el-option v-for="s in sceneOptions" :key="s" :label="s" :value="s"></el-option>
+        </el-select>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-item">
+        <span class="filter-label">申请人：</span>
+        <el-input v-model="filters.applicant" placeholder="请输入申请人(工号)" clearable style="width:170px"></el-input>
+      </div>
+      <div class="filter-item">
+        <span class="filter-label">时间：</span>
+        <el-select v-model="filters.timeType" style="width:104px">
+          <el-option label="提交时间" value="提交时间"></el-option>
+          <el-option label="更新时间" value="更新时间"></el-option>
+        </el-select>
+        <el-date-picker v-model="filters.dateRange" type="daterange" value-format="yyyy-MM-dd" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" style="width:230px"></el-date-picker>
+      </div>
+      <el-button type="primary" icon="el-icon-search" @click="onSearch">查询</el-button>
+      <el-button icon="el-icon-refresh" @click="onReset">重置</el-button>
+    </div>
+  </div>
+
+  <div class="table-panel">
+    <div class="table-toolbar">
+      <div style="display:flex;gap:8px">
+        <el-button type="primary" size="small" @click="onAdd">新增</el-button>
+        <el-button size="small" icon="el-icon-download" @click="onExport">导出</el-button>
+      </div>
+      <i class="el-icon-setting settings" title="表格设置"></i>
+    </div>
+
+    <el-table :data="pagedRows" size="mini" class="oa-table" style="width:100%" border @header-dragend="onOaHeaderDragEnd">
+      <el-table-column label="序号" type="index" :width="oaColWidths.index" align="center"></el-table-column>
+      <el-table-column prop="applyNo" label="申请单号" :width="oaColWidths.applyNo" show-overflow-tooltip>
+        <template slot-scope="scope"><span class="op-link">{{ scope.row.applyNo }}</span></template>
+      </el-table-column>
+      <el-table-column prop="bleNo" label="蓝凌单号" :width="oaColWidths.bleNo" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="custCode" label="客户代码" :width="oaColWidths.custCode" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="scene" label="服务场景" :width="oaColWidths.scene" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="submitTime" label="提交时间" :width="oaColWidths.submitTime"></el-table-column>
+      <el-table-column prop="passTime" label="通过时间" :width="oaColWidths.passTime"></el-table-column>
+      <el-table-column prop="rejectTime" label="驳回时间" :width="oaColWidths.rejectTime"></el-table-column>
+      <el-table-column prop="withdrawTime" label="撤回时间" :width="oaColWidths.withdrawTime"></el-table-column>
+      <el-table-column prop="updateTime" label="更新时间" :width="oaColWidths.updateTime"></el-table-column>
+      <el-table-column label="状态" :width="oaColWidths.status">
+        <template slot-scope="scope"><span :class="'oa-status ' + statusClass(scope.row.status)">{{ scope.row.status }}</span></template>
+      </el-table-column>
+      <el-table-column prop="applicant" label="申请人" :width="oaColWidths.applicant" show-overflow-tooltip></el-table-column>
+      <el-table-column label="操作" :width="oaColWidths.op">
+        <template slot="header">
+          <span>操作</span>
+          <i class="el-icon-setting settings" style="float:right" title="表格设置"></i>
+        </template>
+        <template slot-scope="scope">
+          <span class="op-link" @click="onDetail(scope.row)">详情</span>
+          <span class="op-link" @click="onEdit(scope.row)">编辑</span>
+          <span class="op-link" @click="onCopy(scope.row)">复制</span>
+          <el-dropdown size="mini" @command="onMoreCommand($event, scope.row)">
+            <span class="op-link">更多<i class="el-icon-arrow-down el-icon--right"></i></span>
+            <el-dropdown-menu slot="dropdown">
+              <el-dropdown-item command="log">操作日志</el-dropdown-item>
+              <el-dropdown-item command="withdraw">撤回</el-dropdown-item>
+              <el-dropdown-item command="void">作废</el-dropdown-item>
+            </el-dropdown-menu>
+          </el-dropdown>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pagination-wrap">
+      <el-pagination background
+        @size-change="onSizeChange"
+        @current-change="onCurrentChange"
+        :current-page="currentPage"
+        :page-sizes="[20, 50, 100]"
+        :page-size="pageSize"
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="total">
+      </el-pagination>
+    </div>
+  </div>
+
+  <el-dialog class="oa-dialog" title="新增 OA 流程申请" :visible.sync="addDialogVisible" width="1000px" top="3vh">
+    <div v-for="(section, index) in addSections" :key="index" class="oa-form-section">
+      <div class="oa-form-head">
+        <strong>基本信息</strong>
+        <span class="del" v-if="addSections.length > 1" @click="removeSection(index)">删除</span>
+        <span v-else></span>
+      </div>
+      <div class="oa-form-grid">
+        <div class="oa-form-item">
+          <label><span class="req">*</span>服务场景：</label>
+          <div class="ctrl"><el-select v-model="section.scene" size="mini" style="width:100%"><el-option v-for="s in sceneOptions" :key="s" :label="s" :value="s"></el-option></el-select></div>
+        </div>
+        <div class="oa-form-item">
+          <label><span class="req">*</span>签约业务：</label>
+          <div class="ctrl"><el-select v-model="section.orderType" size="mini" style="width:100%"><el-option v-for="s in orderTypeOptions" :key="s" :label="s" :value="s"></el-option></el-select></div>
+        </div>
+        <div class="oa-form-item">
+          <label><span class="req">*</span>客户代码：</label>
+          <div class="ctrl">
+            <el-input v-if="index === 0" v-model="section.custCode" size="mini" style="width:100%"></el-input>
+            <el-select v-else v-model="section.custCode" size="mini" filterable style="width:100%"><el-option v-for="c in custOptions" :key="c" :label="c" :value="c"></el-option></el-select>
+          </div>
+        </div>
+        <div class="oa-form-item">
+          <label><span class="req">*</span>名单类型：</label>
+          <div class="ctrl"><el-input v-model="section.listType" size="mini" disabled style="width:100%"></el-input></div>
+        </div>
+        <div class="oa-form-item" v-if="index > 0">
+          <label><span class="req">*</span>区域组合：</label>
+          <div class="ctrl"><el-select v-model="section.region" size="mini" style="width:100%"><el-option v-for="r in regionOptions" :key="r" :label="r" :value="r"></el-option></el-select></div>
+        </div>
+      </div>
+      <div class="oa-detail-wrap">
+        <el-table :data="section.detailRows" size="mini" border class="oa-detail-table">
+          <el-table-column label="账户编号" min-width="150">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.accountCodes" multiple collapse-tags filterable size="mini" placeholder="请选择账户编号" style="width:100%">
+                <el-option v-for="a in accountCodeOptions" :key="a" :label="a" :value="a"></el-option>
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="单据类型" min-width="170">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.docType" size="mini" filterable placeholder="请选择单据类型" style="width:100%">
+                <el-option v-for="d in docTypeOptions" :key="d" :label="d" :value="d"></el-option>
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="出账规则" min-width="150">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.rule" size="mini" placeholder="请选择出账规则" style="width:100%">
+                <el-option v-for="r in ruleOptions" :key="r" :label="r" :value="r"></el-option>
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="100">
+            <template slot-scope="scope">
+              <span class="op-link" @click="addDetailRow(section, scope.$index)">新增</span>
+              <span class="op-link" @click="removeDetailRow(section, scope.$index)">删除</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+      <div class="oa-form-extra">
+        <label>附件：</label>
+        <div class="ctrl"><el-button size="mini" icon="el-icon-upload">上传</el-button></div>
+      </div>
+      <div class="oa-form-extra">
+        <label><span class="req">*</span>申请原因：</label>
+        <div class="ctrl"><el-input v-model="section.reason" type="textarea" :rows="3" maxlength="100" show-word-limit placeholder="请输入申请原因"></el-input></div>
+      </div>
+    </div>
+    <div class="oa-add-section" @click="addSection"><i class="el-icon-plus"></i></div>
+    <div slot="footer" class="dialog-footer">
+      <el-button type="primary" @click="submitAdd">提交</el-button>
+      <el-button @click="addDialogVisible = false">取消</el-button>
+    </div>
+  </el-dialog>
+
+  <el-dialog class="oa-detail-dialog" title="OA流程申请详情" :visible.sync="detailDialogVisible" width="1180px" top="3vh">
+    <div class="oa-detail-title">基本信息</div>
+    <div class="oa-info-grid">
+      <div class="oa-info-item"><label>申请单号：</label><span>{{ detailInfo.applyNo }}</span></div>
+      <div class="oa-info-item"><label>蓝凌单号：</label><span>{{ detailInfo.bleNo }}</span></div>
+      <div class="oa-info-item"><label>服务场景：</label><span>{{ detailInfo.scene }}</span></div>
+      <div class="oa-info-item"><label>名单类型：</label><span>{{ detailInfo.listType }}</span></div>
+      <div class="oa-info-item"><label>服务开通：</label><span>{{ detailInfo.serviceOpen }}</span></div>
+      <div class="oa-info-item"><label>状态：</label><span>{{ detailInfo.status }}</span></div>
+      <div class="oa-info-item"><label>提交时间：</label><span>{{ detailInfo.submitTime }}</span></div>
+      <div class="oa-info-item"><label>通过时间：</label><span>{{ detailInfo.passTime }}</span></div>
+      <div class="oa-info-item"><label>撤回时间：</label><span>{{ detailInfo.withdrawTime }}</span></div>
+      <div class="oa-info-item"><label>驳回时间：</label><span>{{ detailInfo.rejectTime }}</span></div>
+      <div class="oa-info-item"><label>更新时间：</label><span>{{ detailInfo.updateTime }}</span></div>
+      <div class="oa-info-item"><label>申请人：</label><span>{{ detailInfo.applicant }}</span></div>
+      <div class="oa-info-item"><label>申请原因：</label><span>{{ detailInfo.reason }}</span></div>
+      <div class="oa-info-item"><label>附件：</label><span>{{ detailInfo.attachment }}</span></div>
+    </div>
+
+    <div class="oa-detail-table-wrap">
+      <el-table :data="detailRows" size="mini" border stripe class="oa-detail-view-table" style="width:100%">
+        <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+        <el-table-column prop="accountCodes" label="账户编号" min-width="220" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="docType" label="单据类型" min-width="210" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="rule" label="出账规则" min-width="170" show-overflow-tooltip></el-table-column>
+      </el-table>
+    </div>
+
+    <div class="oa-detail-title">审批日志</div>
+    <el-table :data="detailApprovalLogs" size="mini" border class="oa-detail-view-table" empty-text="暂无数据" style="width:100%">
+      <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+      <el-table-column prop="handler" label="处理人" min-width="120"></el-table-column>
+      <el-table-column prop="status" label="处理状态" min-width="120"></el-table-column>
+      <el-table-column prop="opinion" label="处理意见" min-width="200" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="applyNo" label="申请编号" min-width="160" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="time" label="处理时间" min-width="155"></el-table-column>
+    </el-table>
+
+    <div class="oa-detail-title">操作日志</div>
+    <el-table :data="detailOperationLogs" size="mini" border class="oa-detail-view-table" style="width:100%">
+      <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+      <el-table-column prop="content" label="变化内容" min-width="240" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="operator" label="操作人" min-width="100"></el-table-column>
+      <el-table-column prop="time" label="操作时间" min-width="155"></el-table-column>
+      <el-table-column prop="type" label="操作类型" min-width="120"></el-table-column>
+      <el-table-column prop="ip" label="访问IP" min-width="120"></el-table-column>
+      <el-table-column prop="remark" label="操作备注" min-width="160" show-overflow-tooltip></el-table-column>
+    </el-table>
+    <div class="oa-detail-pagination">
+      <el-pagination background small
+        @size-change="onDetailLogSizeChange"
+        @current-change="onDetailLogCurrentChange"
+        :current-page="detailLogPage"
+        :page-sizes="[20, 50, 100]"
+        :page-size="detailLogPageSize"
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="detailOperationLogs.length">
+      </el-pagination>
+    </div>
+
+    <div slot="footer" class="dialog-footer">
+      <el-button @click="detailDialogVisible = false">关闭</el-button>
+    </div>
+  </el-dialog>
+</div>
+</script>
+
+<script type="text/x-template" id="rule-view-tpl">
+<div class="rule-view">
+  <div class="page">
+
+    <div class="notice" v-if="showNotice">
+      <i class="el-icon-info"></i>
+      <span v-if="transfer">中转代发客户，根据单据类型默认出账规则如下，支持修改。国际货运单：默认按签出时间出账；订舱单-标准海运整柜：默认按签出时间出账；订舱单-整柜订舱：默认按签出时间出账；国际送仓单：默认按第一条流水出账；中转物流单：默认按签出时间出账；目的港清派单：默认按第一条流水出账；海运订舱单：默认按第一条流水出账</span>
+      <span v-else>说明：转运客户未配置出账规则时，默认按成本出账规则.</span>
+      <i class="el-icon-close notice-close" title="关闭" @click="showNotice = false"></i>
+    </div>
+
+    <div class="filter-panel">
+      <div class="filter-row">
+        <div class="filter-item">
+          <span class="filter-label">客户代码：</span>
+          <el-select v-model="filters.custCode" clearable filterable placeholder="请选择客户代码" style="width:180px">
+            <el-option v-for="c in custOptions" :key="c" :label="c" :value="c"></el-option>
+          </el-select>
+        </div>
+        <div class="filter-item" v-if="transfer">
+          <span class="filter-label">账户编号：</span>
+          <el-input v-model="filters.accountCode" placeholder="请输入账户编号" clearable style="width:150px"></el-input>
+        </div>
+        <div class="filter-item" v-if="transfer">
+          <span class="filter-label">单据类型：</span>
+          <el-select v-model="filters.docType" clearable filterable placeholder="请选择单据类型" style="width:180px">
+            <el-option v-for="d in docTypeOptions" :key="d" :label="d" :value="d"></el-option>
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">出账规则：</span>
+          <el-select v-model="filters.rule" clearable placeholder="请选择出账规则" style="width:180px">
+            <el-option v-for="r in filterRuleOptions" :key="r" :label="r" :value="r"></el-option>
+          </el-select>
+        </div>
+        <div class="filter-item" v-if="!transfer">
+          <span class="filter-label">成本影响应收：</span>
+          <el-select v-model="filters.cost" clearable placeholder="请选择成本影响应收" style="width:180px">
+            <el-option v-for="c in costOptions" :key="c" :label="c" :value="c"></el-option>
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">操作时间：</span>
+          <el-select v-model="filters.timeType" style="width:104px">
+            <el-option label="创建时间" value="创建时间"></el-option>
+            <el-option label="更新时间" value="更新时间"></el-option>
+          </el-select>
+          <el-date-picker
+            v-model="filters.dateRange"
+            class="date-range"
+            type="daterange"
+            value-format="yyyy-MM-dd"
+            range-separator="-"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期">
+          </el-date-picker>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-item">
+          <span class="filter-label">录入人：</span>
+          <el-select v-model="filters.operatorType" style="width:104px">
+            <el-option label="创建人" value="创建人"></el-option>
+            <el-option label="更新人" value="更新人"></el-option>
+          </el-select>
+          <el-input v-model="filters.operator" placeholder="请输入操作人" clearable style="width:150px"></el-input>
+        </div>
+        <el-button type="primary" icon="el-icon-search" @click="onSearch">查询</el-button>
+        <el-button icon="el-icon-refresh" @click="onReset">重置</el-button>
+      </div>
+    </div>
+
+    <div class="table-panel">
+      <div class="table-toolbar">
+        <el-button type="primary" size="small" @click="openAdd">新增</el-button>
+        <el-popover v-model="colPopVisible" placement="bottom-end" width="250" trigger="click">
+          <div class="col-popover">
+            <div class="col-pop-head">
+              <span>注：上下拖动进行表格列排序</span>
+              <i class="el-icon-refresh" title="恢复默认" @click="resetColumns"></i>
+            </div>
+            <div class="col-pop-list">
+              <div v-for="(c, idx) in columnSettingList" :key="c.key" class="col-pop-item"
+                   draggable="true"
+                   @dragstart="onColDragStart(idx)"
+                   @dragenter.prevent
+                   @dragover.prevent
+                   @drop.prevent="onColDrop(idx)">
+                <el-checkbox :value="c.visible" :disabled="c.disabled" @change="setColVisible(c.key, $event)">{{ c.label }}</el-checkbox>
+                <span>
+                  <i class="el-icon-top col-move" title="上移" @click.stop="moveCol(idx, -1)"></i>
+                  <i class="el-icon-bottom col-move" title="下移" @click.stop="moveCol(idx, 1)"></i>
+                  <i class="el-icon-rank col-drag-handle"></i>
+                </span>
+              </div>
+            </div>
+            <div class="col-pop-foot">
+              <el-button size="mini" type="primary" @click="applyColumnSettings">完成</el-button>
+            </div>
+          </div>
+          <i slot="reference" class="el-icon-setting settings" title="列设置" style="font-size:16px" @click="openColumnPanel"></i>
+        </el-popover>
+      </div>
+
+      <el-table :key="columnOrder.join(',')" ref="table" :data="pagedData" style="width:100%" size="small" border @header-dragend="onHeaderDragEnd">
+        <el-table-column
+          v-for="col in activeColumns"
+          :key="col.key"
+          :type="col.type || null"
+          :prop="col.prop || null"
+          :label="col.label"
+          :align="col.align || null"
+          :width="col.min ? null : col.widthValue"
+          :min-width="col.min ? col.widthValue : null"
+          :show-overflow-tooltip="col.overflow || false">
+          <template slot="header">
+            <el-tooltip v-if="col.custom === 'rule' && transfer" placement="top" :open-delay="200">
+              <div slot="content" v-html="ruleTipsHtml"></div>
+              <span>出账规则 <i class="el-icon-question rule-head-tip"></i></span>
+            </el-tooltip>
+            <span v-else-if="col.custom === 'op'">操作</span>
+            <span v-else>{{ col.label }}</span>
+          </template>
+          <template slot-scope="scope">
+            <span v-if="col.type === 'index'">{{ scope.$index + 1 }}</span>
+            <el-tooltip v-else-if="col.custom === 'rule' && transfer" placement="top" :open-delay="200">
+              <div slot="content" v-html="ruleTipsHtml"></div>
+              <span class="rule-cell">{{ scope.row.rule }}</span>
+            </el-tooltip>
+            <span v-else-if="col.custom === 'rule'">{{ scope.row.rule }}</span>
+            <span v-else-if="col.custom === 'ruleTime'">{{ ruleTimeValue(scope.row.rule) }}</span>
+            <div v-else-if="col.custom === 'remark'" class="remark-cell">{{ scope.row.remark }}</div>
+            <div v-else-if="col.custom === 'time'">
+              <div class="cell-line"><span class="k">创建时间：</span>{{ scope.row.createTime }}</div>
+              <div class="cell-line"><span class="k">更新时间：</span>{{ scope.row.updateTime }}</div>
+            </div>
+            <div v-else-if="col.custom === 'operator'">
+              <div class="cell-line"><span class="k">创建人：</span>{{ scope.row.creator }}</div>
+              <div class="cell-line"><span class="k">更新人：</span>{{ scope.row.updater }}</div>
+            </div>
+            <span v-else-if="col.custom === 'op'">
+              <span class="op-link" @click="openEdit(scope.row)">编辑</span>
+              <span class="op-link" @click="openLog(scope.row)">日志</span>
+            </span>
+            <span v-else-if="col.prop">{{ scope.row[col.prop] }}</span>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pagination-wrap">
+        <el-pagination
+          @size-change="onSizeChange"
+          @current-change="onCurrentChange"
+          :current-page="currentPage"
+          :page-sizes="[10, 20, 50, 100]"
+          :page-size="pageSize"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="filteredData.length">
+        </el-pagination>
+      </div>
+    </div>
+  </div>
+
+  <el-dialog :title="dialogMode === 'add' ? '新增出账规则' : '编辑出账规则'" :visible.sync="editDialogVisible" width="480px">
+    <el-form :model="form" label-width="110px">
+      <el-form-item label="客户代码">
+        <el-input v-model="form.custCode" placeholder="请输入客户代码"></el-input>
+      </el-form-item>
+      <el-form-item label="账户编号" v-if="transfer">
+        <el-input v-model="form.accountCode" placeholder="请输入账户编号"></el-input>
+      </el-form-item>
+      <el-form-item label="单据类型" v-if="transfer">
+        <el-select v-model="form.docType" placeholder="请选择单据类型" style="width:100%">
+          <el-option v-for="d in docTypeOptions" :key="d" :label="d" :value="d"></el-option>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="出账规则">
+        <el-select v-model="form.rule" placeholder="请选择出账规则" style="width:100%">
+          <el-option v-for="r in formRuleOptions" :key="r" :label="r" :value="r"></el-option>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="成本影响应收" v-if="!transfer">
+        <el-select v-model="form.cost" placeholder="请选择成本影响应收" style="width:100%">
+          <el-option v-for="c in costOptions" :key="c" :label="c" :value="c"></el-option>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="说明" v-if="transfer">
+        <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入说明"></el-input>
+      </el-form-item>
+    </el-form>
+    <div slot="footer" class="dialog-footer">
+      <el-button @click="editDialogVisible = false">取 消</el-button>
+      <el-button type="primary" @click="saveForm">确 定</el-button>
+    </div>
+  </el-dialog>
+
+  <el-dialog title="操作日志" class="log-dialog" :visible.sync="logDialogVisible" width="680px">
+    <el-table :data="currentLogs" size="small" border>
+      <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+      <el-table-column prop="type" label="操作类型" width="100"></el-table-column>
+      <el-table-column prop="operator" label="操作人" width="110"></el-table-column>
+      <el-table-column prop="time" label="操作时间" width="175"></el-table-column>
+      <el-table-column prop="content" label="操作内容"></el-table-column>
+    </el-table>
+    <div slot="footer" class="dialog-footer">
+      <el-button @click="logDialogVisible = false">关 闭</el-button>
+    </div>
+  </el-dialog>
+
+  </div>
+</div>
+</script>
+
+<script type="text/x-template" id="fee-view-tpl">
+<div class="fee-view">
+  <div class="fee-card">
+    <div class="fee-title">基础信息</div>
+    <div class="fee-info-grid">
+      <div class="fee-info-item" v-for="item in feeInfo" :key="item.label">
+        <label>{{ item.label }}：</label>
+        <span :title="item.value">{{ item.value }}</span>
+        <i v-if="item.tip" class="el-icon-question fee-tip" :title="item.tip"></i>
+      </div>
+    </div>
+    <el-table :data="feeRows" size="mini" border class="fee-table" empty-text="暂无数据" style="width:100%">
+      <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+      <el-table-column prop="deductTime" label="扣入费用时间" min-width="140"></el-table-column>
+      <el-table-column prop="accountCode" label="账户编号" min-width="140"></el-table-column>
+      <el-table-column prop="feeShare" label="费用分摊" min-width="140"></el-table-column>
+      <el-table-column prop="feeType" label="费用类型" min-width="130"></el-table-column>
+      <el-table-column prop="amount" label="扣入金额" min-width="120" align="right"></el-table-column>
+      <el-table-column prop="status" label="费用状态" min-width="110"></el-table-column>
+      <el-table-column prop="operator" label="操作人" min-width="130"></el-table-column>
+    </el-table>
+    <div class="fee-footer">
+      <el-button type="primary" size="small" @click="onBack">返回</el-button>
+    </div>
+  </div>
+</div>
+</script>
+
+<script src="assets/vue.min.js"></script>
+<script src="assets/element-ui.js"></script>
+<script>
+Vue.use(ELEMENT);
+
+var OA_ROWS = [
+  ['HBMD-20261124-0002', 'ZTF-UC-202611245136', '55489', '主体库存导入申请', '2026-11-24 17:35:07', '2026-11-24 17:36:12', '--', '--', '2026-11-24 17:36:12', '审批通过', '何璐妮[zt21685]'],
+  ['HBMD-20261124-0001', 'ZTF-UC-202611245135', '55497', '主体库存导入申请', '2026-11-24 16:56:06', '2026-11-24 16:57:38', '--', '--', '2026-11-24 16:57:38', '审批通过', '何璐妮[zt21685]'],
+  ['HBMD-20261117-0001', '--', 'G1038', '展商资质-冷仓承运商', '--', '--', '--', '--', '2026-11-17 20:37:59', '推送失败', '黄凯[wb0158]'],
+  ['HBMD-20261112-0002', 'ZTF-UC-202611125018', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-12 09:51:46', '审批中', '李想炯[zt16653]'],
+  ['HBMD-20261111-0002', 'ZTF-UC-202611111517', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-12 09:43:47', '已退回', '李想炯[zt16653]'],
+  ['HBMD-20261111-0001', 'ZTF-UC-202611111516', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-11 18:17:19', '废弃', '李想炯[zt16653]'],
+  ['HBMD-20261110-0001', '--', 'G1345', '主体库存导入申请', '--', '--', '--', '--', '2026-11-10 17:10:37', '推送失败', '戚思凯[zt25482]'],
+  ['HBMD-20261106-0001', '--', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-06 10:46:13', '推送失败', '李想炯[zt16653]'],
+  ['HBMD-20261106-0002', '--', 'G1643', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-06 10:43:50', '待推送', '李想炯[zt16653]'],
+  ['HBMD-20261105-0001', 'ZTF-UC-202611055012', 'G1038', '展商资质-冷仓承运商', '2026-11-05 15:22:31', '2026-11-05 15:25:02', '--', '--', '2026-11-05 15:25:02', '审批通过', '黄凯[wb0158]'],
+  ['HBMD-20261104-0002', '--', 'G1345', '主体库存导入申请', '2026-11-04 11:08:17', '--', '--', '--', '2026-11-04 11:20:41', '已驳回', '戚思凯[zt25482]'],
+  ['HBMD-20261103-0001', 'ZTF-UC-202611035011', 'G1642', '仓库主体内部调整运营', '2026-11-03 09:41:55', '--', '--', '--', '2026-11-03 10:02:13', '审批中', '李想炯[zt16653]']
+].map(function (a) {
+  return {
+    applyNo: a[0], bleNo: a[1], custCode: a[2], scene: '客户出账规则更新',
+    submitTime: a[4], passTime: a[5], rejectTime: a[6], withdrawTime: a[7],
+    updateTime: a[8], status: a[9], applicant: a[10]
+  };
+});
+
+var ACCOUNT_CODE_POOL = (function () {
+  var base = 'ACG' + (1000 + Math.floor(Math.random() * 9000));
+  var arr = [];
+  for (var i = 1; i <= 10; i++) arr.push(base + ('0' + i).slice(-2));
+  return arr;
+})();
+
+function oaNewDetailRow() {
+  var pool = ACCOUNT_CODE_POOL.slice();
+  var picks = [];
+  for (var i = 0; i < 2 && pool.length; i++) {
+    picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  }
+  return { accountCodes: picks, docType: '', rule: '' };
+}
+
+function oaRandomPick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function oaDetailRow() {
+  var pool = ACCOUNT_CODE_POOL.slice();
+  var picks = [];
+  for (var i = 0; i < 2 && pool.length; i++) {
+    picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  }
+  return {
+    accountCodes: picks.join('、'),
+    docType: oaRandomPick(DOC_TYPES),
+    rule: oaRandomPick(TRANSFER_RULES)
+  };
+}
+
+function oaNewSection(first) {
+  return {
+    scene: '客户出账规则更新',
+    orderType: '中转代发',
+    custCode: 'G1701',
+    listType: first ? '白名单' : '--',
+    region: '',
+    reason: '',
+    detailRows: [oaNewDetailRow()]
+  };
+}
+
+Vue.component('oa-view', {
+  template: '#oa-view-tpl',
+  data: function () {
+    return {
+      activeStatus: '全部',
+      statusTabs: ['全部', '审批中', '审批通过', '已退回', '已驳回', '废弃', '待推送', '推送失败'],
+      sceneOptions: ['客户出账规则更新', '主体库存导入申请', '展商资质-冷仓承运商', '仓库主体内部调整运营', '全流程主体准运'],
+      filters: {
+        applyNo: '', bleNo: '', custCode: '', scene: '', applicant: '',
+        timeType: '提交时间', dateRange: null
+      },
+      rows: OA_ROWS,
+      currentPage: 1,
+      pageSize: 20,
+      total: 637,
+      addDialogVisible: false,
+      addSections: [oaNewSection(true), oaNewSection(false)],
+      detailDialogVisible: false,
+      detailInfo: {},
+      detailRows: [],
+      detailApprovalLogs: [],
+      detailOperationLogs: [],
+      detailLogPage: 1,
+      detailLogPageSize: 20,
+      orderTypeOptions: ['中转代发'],
+      regionOptions: ['选择区域组合', '华东', '华南'],
+      custOptions: ['G1701', '000016', '55489', 'G1038', 'G1642'],
+      accountCodeOptions: ACCOUNT_CODE_POOL,
+      oaColWidths: {
+        index: 45, applyNo: 130, bleNo: 130, custCode: 70, scene: 110,
+        submitTime: 115, passTime: 115, rejectTime: 65, withdrawTime: 65,
+        updateTime: 115, status: 70, applicant: 100, op: 110
+      }
+    };
+  },
+  computed: {
+    filteredRows: function () {
+      var self = this;
+      var f = this.filters;
+      return this.rows.filter(function (r) {
+        if (self.activeStatus !== '全部' && r.status !== self.activeStatus) return false;
+        if (f.applyNo && r.applyNo.indexOf(f.applyNo) === -1) return false;
+        if (f.bleNo && r.bleNo.indexOf(f.bleNo) === -1) return false;
+        if (f.custCode && r.custCode.indexOf(f.custCode) === -1) return false;
+        if (f.scene && r.scene !== f.scene) return false;
+        if (f.applicant && r.applicant.indexOf(f.applicant) === -1) return false;
+        if (f.dateRange && f.dateRange.length === 2) {
+          var t = f.timeType === '提交时间' ? r.submitTime : r.updateTime;
+          if (t === '--') return false;
+          var d = t.substring(0, 10);
+          if (d < f.dateRange[0] || d > f.dateRange[1]) return false;
+        }
+        return true;
+      });
+    },
+    pagedRows: function () {
+      var start = (this.currentPage - 1) * this.pageSize;
+      return this.filteredRows.slice(start, start + this.pageSize);
+    },
+    docTypeOptions: function () { return DOC_TYPES; },
+    ruleOptions: function () { return TRANSFER_RULES; }
+  },
+  methods: {
+    onStatusChange: function () { this.currentPage = 1; },
+    onSearch: function () {
+      this.currentPage = 1;
+      this.$message.success('查询完成，共 ' + this.filteredRows.length + ' 条记录');
+    },
+    onReset: function () {
+      this.filters = { applyNo: '', bleNo: '', custCode: '', scene: '', applicant: '', timeType: '提交时间', dateRange: null };
+      this.activeStatus = '全部';
+      this.currentPage = 1;
+    },
+    onSizeChange: function (size) { this.pageSize = size; this.currentPage = 1; },
+    onCurrentChange: function (page) { this.currentPage = page; },
+    onOaHeaderDragEnd: function (newWidth, oldWidth, column) {
+      var key = column.property;
+      if (!key) {
+        var map = { '序号': 'index', '状态': 'status', '操作': 'op' };
+        key = map[column.label] || column.label;
+      }
+      if (key && this.oaColWidths[key] !== undefined) this.$set(this.oaColWidths, key, newWidth);
+    },
+    statusClass: function (status) {
+      return { '审批通过': 'oa-status--pass', '审批中': 'oa-status--ing', '推送失败': 'oa-status--fail', '已驳回': 'oa-status--fail', '已退回': 'oa-status--warn', '待推送': 'oa-status--push', '废弃': 'oa-status--gray' }[status] || 'oa-status--gray';
+    },
+    onAdd: function () {
+      this.addSections = [oaNewSection(true), oaNewSection(false)];
+      this.addDialogVisible = true;
+    },
+    addSection: function () { this.addSections.push(oaNewSection(false)); },
+    removeSection: function (index) {
+      if (this.addSections.length > 1) this.addSections.splice(index, 1);
+    },
+    addDetailRow: function (section, index) {
+      section.detailRows.splice(index + 1, 0, oaNewDetailRow());
+    },
+    removeDetailRow: function (section, index) {
+      if (section.detailRows.length > 1) section.detailRows.splice(index, 1);
+    },
+    submitAdd: function () {
+      var invalid = false;
+      this.addSections.forEach(function (s) {
+        if (!s.reason) invalid = true;
+        s.detailRows.forEach(function (d) {
+          if (!d.accountCodes || !d.accountCodes.length || !d.docType || !d.rule) invalid = true;
+        });
+      });
+      if (invalid) {
+        this.$message.warning('请填写申请原因及明细行完整信息');
+        return;
+      }
+      var first = this.addSections[0];
+      var t = nowStr();
+      var seq = String(Date.now()).slice(-4);
+      this.rows.unshift({
+        applyNo: 'HBMD-' + t.substring(0, 10).replace(/-/g, '') + '-' + seq,
+        bleNo: '--', custCode: first.custCode || 'G1701', scene: first.scene || '客户出账规则更新',
+        submitTime: t, passTime: '--', rejectTime: '--', withdrawTime: '--', updateTime: t,
+        status: '审批中', applicant: '当前用户[zt0000]'
+      });
+      this.total += 1;
+      this.activeStatus = '全部';
+      this.currentPage = 1;
+      this.addDialogVisible = false;
+      this.$message.success('提交成功');
+    },
+    onExport: function () { this.$message.info('导出申请列表'); },
+    onDetail: function (row) {
+      var applicant = (row.applicant || '--').split('[')[0];
+      var appendTime = row.updateTime && row.updateTime !== '--' ? row.updateTime : nowStr();
+      this.detailInfo = {
+        applyNo: row.applyNo || '--',
+        bleNo: row.bleNo || '--',
+        scene: row.scene || '--',
+        listType: '白名单',
+        serviceOpen: row.bleNo && row.bleNo !== '--' ? '开启' : '关闭',
+        status: row.status || '--',
+        submitTime: row.submitTime || '--',
+        passTime: row.passTime || '--',
+        rejectTime: row.rejectTime || '--',
+        withdrawTime: row.withdrawTime || '--',
+        updateTime: row.updateTime || '--',
+        applicant: row.applicant || '--',
+        reason: '客户出账规则更新',
+        attachment: '--'
+      };
+      this.detailRows = [oaDetailRow(), oaDetailRow(), oaDetailRow()];
+      this.detailApprovalLogs = [];
+      this.detailOperationLogs = [
+        {
+          content: '--',
+          operator: applicant || '--',
+          time: row.submitTime && row.submitTime !== '--' ? row.submitTime : appendTime,
+          type: '新增',
+          ip: '10.81.27.219',
+          remark: '新增申请单信息'
+        },
+        {
+          content: '状态由待推送变成推送失败;Exception 提交推送失败;失败原因:CreateApply不存在',
+          operator: '系统',
+          time: appendTime,
+          type: '提交推送失败',
+          ip: '--',
+          remark: '推送返回结果:null'
+        }
+      ];
+      this.detailLogPage = 1;
+      this.detailDialogVisible = true;
+    },
+    onDetailLogSizeChange: function (size) { this.detailLogPageSize = size; this.detailLogPage = 1; },
+    onDetailLogCurrentChange: function (page) { this.detailLogPage = page; },
+    onEdit: function (row) { this.$message.info('编辑申请单：' + row.applyNo); },
+    onCopy: function (row) { this.$message.success('已复制申请单：' + row.applyNo); },
+    onMoreCommand: function (cmd, row) { this.$message.info(cmd + '：' + row.applyNo); }
+  }
+});
+
+var SEED_ROWS = [
+  ['ELZ896', '按成本出库', '是', '2026-10-30 23:35:23', '2026-10-30 23:35:23', '系统', '系统'],
+  ['ELZ892', '按成本出库', '是', '2026-10-21 18:07:10', '2026-10-21 18:07:10', '系统', '系统'],
+  ['GS5226', '按成本出库', '是', '2026-10-21 18:06:45', '2026-10-21 18:06:45', '系统', '系统'],
+  ['000020', '按成本出库', '是', '2026-10-15 14:31:09', '2026-10-15 14:31:09', 'at25482', 'at25482'],
+  ['ELZ911', '按预报出库', '是', '2026-08-26 14:31:03', '2026-10-15 17:24:04', '系统', 'at25482'],
+  ['E1106',  '按预报出库', '是', '2026-05-21 13:28:07', '2026-05-21 13:28:07', 'fangxue', 'fangxue'],
+  ['GS303',  '按预报出库', '--', '2026-04-27 16:01:03', '2026-10-13 17:01:11', '系统', '系统'],
+  ['ELZ885', '按成本出库', '是', '2026-04-20 10:12:33', '2026-04-20 10:12:33', '系统', '系统'],
+  ['GS4102', '按预报出库', '否', '2026-04-18 09:22:41', '2026-10-12 11:05:09', 'at25482', 'at25482'],
+  ['000108', '按成本出库', '是', '2026-04-15 16:44:20', '2026-04-15 16:44:20', '系统', '系统'],
+  ['ELZ760', '按预报出库', '是', '2026-04-10 14:03:55', '2026-04-10 14:03:55', 'fangxue', 'fangxue'],
+  ['GS2888', '按成本出库', '--', '2026-03-28 11:18:02', '2026-10-11 09:31:47', '系统', '系统'],
+  ['E2093',  '按预报出库', '是', '2026-03-22 15:50:16', '2026-03-22 15:50:16', '系统', '系统'],
+  ['000231', '按成本出库', '是', '2026-03-15 08:41:37', '2026-03-15 08:41:37', 'at25482', 'at25482'],
+  ['ELZ654', '按预报出库', '否', '2026-03-08 17:26:54', '2026-10-10 14:22:01', '系统', 'fangxue'],
+  ['GS1770', '按成本出库', '是', '2026-02-27 13:09:48', '2026-02-27 13:09:48', '系统', '系统'],
+  ['E3119',  '按预报出库', '是', '2026-02-19 10:35:12', '2026-02-19 10:35:12', 'fangxue', 'fangxue'],
+  ['000357', '按成本出库', '--', '2026-02-11 09:14:29', '2026-10-09 16:40:33', '系统', '系统'],
+  ['ELZ520', '按预报出库', '是', '2026-01-30 15:52:06', '2026-01-30 15:52:06', '系统', '系统'],
+  ['GS0666', '按成本出库', '是', '2026-01-18 11:27:43', '2026-01-18 11:27:43', 'at25482', 'at25482'],
+  ['ELZ498', '按成本出库', '是', '2026-01-12 16:08:19', '2026-01-12 16:08:19', '系统', '系统'],
+  ['GS3555', '按预报出库', '是', '2026-01-06 10:41:52', '2026-10-08 13:17:26', '系统', 'at25482'],
+  ['000462', '按成本出库', '是', '2025-12-28 14:55:30', '2025-12-28 14:55:30', 'fangxue', 'fangxue'],
+  ['ELZ377', '按预报出库', '否', '2025-12-20 09:33:11', '2026-10-07 15:46:08', '系统', '系统'],
+  ['E4210',  '按成本出库', '是', '2025-12-12 17:20:45', '2025-12-12 17:20:45', '系统', '系统'],
+  ['GS9110', '按预报出库', '是', '2025-12-05 11:02:37', '2025-12-05 11:02:37', 'at25482', 'at25482'],
+  ['000588', '按成本出库', '--', '2025-11-27 15:39:04', '2026-10-06 10:12:55', '系统', '系统'],
+  ['ELZ255', '按预报出库', '是', '2025-11-19 08:47:22', '2025-11-19 08:47:22', '系统', '系统'],
+  ['E5302',  '按成本出库', '是', '2025-11-10 13:26:58', '2025-11-10 13:26:58', 'fangxue', 'fangxue'],
+  ['GS7021', '按预报出库', '否', '2025-11-02 16:14:09', '2026-10-05 09:55:41', '系统', 'at25482'],
+  ['000611', '按成本出库', '是', '2025-10-24 10:28:36', '2025-10-24 10:28:36', '系统', '系统'],
+  ['ELZ133', '按预报出库', '是', '2025-10-16 14:51:47', '2025-10-16 14:51:47', 'at25482', 'at25482'],
+  ['E6408',  '按成本出库', '是', '2025-10-08 09:06:12', '2025-10-08 09:06:12', '系统', '系统']
+];
+
+var DOC_TYPES = ['国际货运单', '订舱单-标准海运整柜', '订舱单-整柜订舱', '国际送仓单', '中转物流单', '目的港清派单', '海运订舱单'];
+var TRANSFER_RULES = ['默认可出账', '按到港时间出账', '按到仓时间出账', '按同运费一起出账'];
+var RESTRICTED_DOC_TYPE = '目的港清派单';
+var RESTRICTED_RULES = ['按同运费一起出账', '默认可出账'];
+var RULE_TIME_MAP = {
+  '默认可出账': '第一条流水计费时间',
+  '按到港时间出账': '到港时间',
+  '按到仓时间出账': '到仓时间',
+  '按同运费一起出账': '运费流水计费时间'
+};
+var RULE_TIPS_HTML = [
+  '国际货运单：默认按签出时间出账',
+  '订舱单-标准海运整柜：默认按签出时间出账',
+  '订舱单-整柜订舱：默认按签出时间出账',
+  '国际送仓单：默认按第一条流水出账',
+  '中转物流单：默认按签出时间出账',
+  '目的港清派单：默认按第一条流水出账',
+  '海运订舱单：默认按第一条流水出账'
+].join('<br>');
+
+function makeRow(a, i) {
+  var remarks = ['按签出时间赋值出账规则', '客户特殊规则，需人工复核', ''];
+  return {
+    custCode: a[0], rule: a[1], cost: a[2],
+    accountCode: 'ACCT' + ('0000' + (i + 1)).slice(-4),
+    docType: DOC_TYPES[i % DOC_TYPES.length],
+    remark: remarks[i % remarks.length],
+    createTime: a[3], updateTime: a[4], creator: a[5], updater: a[6]
+  };
+}
+
+var COL_DEFS = {
+  index: { key: 'index', label: '序号', type: 'index', align: 'center' },
+  custCode: { key: 'custCode', label: '客户代码', prop: 'custCode' },
+  accountCode: { key: 'accountCode', label: '账户编号', prop: 'accountCode' },
+  docType: { key: 'docType', label: '单据类型', prop: 'docType', overflow: true },
+  rule: { key: 'rule', label: '出账规则', prop: 'rule', custom: 'rule' },
+  ruleTime: { key: 'ruleTime', label: '可出账时间取值', custom: 'ruleTime', overflow: true },
+  cost: { key: 'cost', label: '成本影响应收', prop: 'cost' },
+  remark: { key: 'remark', label: '说明', custom: 'remark', min: true },
+  time: { key: 'time', label: '时间', custom: 'time' },
+  operator: { key: 'operator', label: '操作人', custom: 'operator' },
+  op: { key: 'op', label: '操作', custom: 'op' }
+};
+var DEFAULT_COL_ORDER = {
+  transfer: ['index', 'custCode', 'accountCode', 'docType', 'rule', 'ruleTime', 'remark', 'time', 'operator', 'op'],
+  standard: ['index', 'custCode', 'rule', 'cost', 'time', 'operator', 'op']
+};
+
+function defaultColWidths(transfer) {
+  return transfer
+    ? { index: 45, custCode: 85, accountCode: 80, docType: 115, rule: 115, ruleTime: 130, remark: 80, time: 190, operator: 115, op: 90 }
+    : { index: 64, custCode: 130, rule: 150, cost: 130, time: 230, operator: 200, op: 130 };
+}
+
+function nowStr() {
+  var d = new Date();
+  function p(n) { return n < 10 ? '0' + n : '' + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+Vue.component('rule-view', {
+  template: '#rule-view-tpl',
+  props: {
+    transfer: { type: Boolean, default: false }
+  },
+  data: function () {
+    var transfer = this.transfer;
+    return {
+      showNotice: true,
+      rows: SEED_ROWS.map(function (a, i) {
+        var r = makeRow(a, i);
+        if (transfer) {
+          r.rule = TRANSFER_RULES[i % TRANSFER_RULES.length];
+          if (r.docType === RESTRICTED_DOC_TYPE && RESTRICTED_RULES.indexOf(r.rule) === -1) {
+            r.rule = i % 2 === 0 ? RESTRICTED_RULES[0] : RESTRICTED_RULES[1];
+          }
+        }
+        return r;
+      }),
+      filters: {
+        custCode: '', accountCode: '', docType: '', rule: '', cost: '',
+        timeType: '创建时间', dateRange: null,
+        operatorType: '创建人', operator: ''
+      },
+      currentPage: 1,
+      pageSize: 10,
+      editDialogVisible: false,
+      dialogMode: 'add',
+      form: { custCode: '', accountCode: '', docType: '', rule: '', cost: '', remark: '' },
+      editingRow: null,
+      logDialogVisible: false,
+      currentRow: null,
+      colWidths: defaultColWidths(transfer),
+      colPopVisible: false,
+      columnOrder: (transfer ? DEFAULT_COL_ORDER.transfer : DEFAULT_COL_ORDER.standard).slice(),
+      visibleCols: (function () {
+        var o = {};
+        (transfer ? DEFAULT_COL_ORDER.transfer : DEFAULT_COL_ORDER.standard).forEach(function (k) { o[k] = true; });
+        return o;
+      })(),
+      colDraftOrder: null,
+      colDraftVisible: null,
+      dragColIndex: null
+    };
+  },
+  computed: {
+    custOptions: function () {
+      return this.rows.map(function (r) { return r.custCode; });
+    },
+    ruleOptions: function () { return this.transfer ? TRANSFER_RULES : ['按成本出库', '按预报出库']; },
+    filterRuleOptions: function () {
+      if (this.transfer && this.filters.docType === RESTRICTED_DOC_TYPE) return RESTRICTED_RULES;
+      return this.ruleOptions;
+    },
+    formRuleOptions: function () {
+      if (this.transfer && this.form.docType === RESTRICTED_DOC_TYPE) return RESTRICTED_RULES;
+      return this.ruleOptions;
+    },
+    costOptions: function () { return ['是', '否', '--']; },
+    docTypeOptions: function () { return DOC_TYPES; },
+    ruleTipsHtml: function () { return RULE_TIPS_HTML; },
+    activeColumns: function () {
+      var self = this;
+      return this.columnOrder.filter(function (k) { return self.visibleCols[k] !== false; }).map(function (k) {
+        return Object.assign({}, COL_DEFS[k], { widthValue: self.colWidths[k] });
+      });
+    },
+    columnSettingList: function () {
+      var self = this;
+      var order = this.colDraftOrder || this.columnOrder;
+      var visible = this.colDraftVisible || this.visibleCols;
+      return order.map(function (k) {
+        return { key: k, label: COL_DEFS[k].label, visible: visible[k] !== false, disabled: k === 'op' };
+      });
+    },
+    filteredData: function () {
+      var f = this.filters;
+      return this.rows.filter(function (r) {
+        if (f.custCode && r.custCode !== f.custCode) return false;
+        if (f.accountCode && (r.accountCode || '').indexOf(f.accountCode) === -1) return false;
+        if (f.docType && r.docType !== f.docType) return false;
+        if (f.rule && r.rule !== f.rule) return false;
+        if (f.cost && r.cost !== f.cost) return false;
+        if (f.dateRange && f.dateRange.length === 2) {
+          var t = f.timeType === '创建时间' ? r.createTime : r.updateTime;
+          var d = t.substring(0, 10);
+          if (d < f.dateRange[0] || d > f.dateRange[1]) return false;
+        }
+        if (f.operator) {
+          var op = f.operatorType === '创建人' ? r.creator : r.updater;
+          if (op.indexOf(f.operator) === -1) return false;
+        }
+        return true;
+      });
+    },
+    pagedData: function () {
+      var start = (this.currentPage - 1) * this.pageSize;
+      return this.filteredData.slice(start, start + this.pageSize);
+    },
+    currentLogs: function () {
+      var r = this.currentRow;
+      if (!r) return [];
+      return [
+        {
+          type: '更新', operator: r.updater, time: r.updateTime,
+          content: this.transfer
+            ? '修改出账规则配置为「' + r.rule + '」，单据类型：' + r.docType
+            : '修改出账规则配置为「' + r.rule + '」，成本影响应收：' + r.cost
+        },
+        {
+          type: '创建', operator: r.creator, time: r.createTime,
+          content: '创建客户「' + r.custCode + '」的出账规则配置'
+        }
+      ];
+    }
+  },
+  watch: {
+    'filters.docType': function (val) {
+      if (this.transfer && val === RESTRICTED_DOC_TYPE && RESTRICTED_RULES.indexOf(this.filters.rule) === -1) {
+        this.filters.rule = '';
+      }
+    },
+    'form.docType': function (val) {
+      if (this.transfer && val === RESTRICTED_DOC_TYPE && RESTRICTED_RULES.indexOf(this.form.rule) === -1) {
+        this.form.rule = '';
+      }
+    },
+    colPopVisible: function (val) {
+      if (!val) {
+        this.colDraftOrder = null;
+        this.colDraftVisible = null;
+        this.dragColIndex = null;
+      }
+    }
+  },
+  methods: {
+    onSearch: function () {
+      this.currentPage = 1;
+      this.$message.success('查询完成，共 ' + this.filteredData.length + ' 条记录');
+    },
+    onReset: function () {
+      this.filters = {
+        custCode: '', accountCode: '', docType: '', rule: '', cost: '',
+        timeType: '创建时间', dateRange: null,
+        operatorType: '创建人', operator: ''
+      };
+      this.currentPage = 1;
+    },
+    onSizeChange: function (size) {
+      this.pageSize = size;
+      this.currentPage = 1;
+    },
+    onCurrentChange: function (page) { this.currentPage = page; },
+    ruleTimeValue: function (rule) { return RULE_TIME_MAP[rule] || '--'; },
+    openColumnPanel: function () {
+      this.colDraftOrder = this.columnOrder.slice();
+      this.colDraftVisible = Object.assign({}, this.visibleCols);
+    },
+    setColVisible: function (key, val) {
+      if (!this.colDraftVisible) this.colDraftVisible = Object.assign({}, this.visibleCols);
+      this.$set(this.colDraftVisible, key, val);
+    },
+    onColDragStart: function (index) { this.dragColIndex = index; },
+    onColDrop: function (index) {
+      var from = this.dragColIndex;
+      this.dragColIndex = null;
+      if (from === null || from === undefined || from === index) return;
+      var arr = (this.colDraftOrder || this.columnOrder).slice();
+      var item = arr.splice(from, 1)[0];
+      if (!item) return;
+      arr.splice(index, 0, item);
+      this.colDraftOrder = arr;
+    },
+    moveCol: function (index, delta) {
+      var arr = (this.colDraftOrder || this.columnOrder).slice();
+      var target = index + delta;
+      if (target < 0 || target >= arr.length) return;
+      var item = arr.splice(index, 1)[0];
+      arr.splice(target, 0, item);
+      this.colDraftOrder = arr;
+    },
+    applyColumnSettings: function () {
+      this.columnOrder = (this.colDraftOrder || this.columnOrder).slice();
+      this.visibleCols = Object.assign({}, this.colDraftVisible || this.visibleCols);
+      this.colPopVisible = false;
+      var self = this;
+      this.$nextTick(function () { if (self.$refs.table) self.$refs.table.doLayout(); });
+    },
+    resetColumns: function () {
+      var defaults = this.transfer ? DEFAULT_COL_ORDER.transfer : DEFAULT_COL_ORDER.standard;
+      this.colDraftOrder = defaults.slice();
+      var o = {};
+      defaults.forEach(function (k) { o[k] = true; });
+      this.colDraftVisible = o;
+    },
+    onHeaderDragEnd: function (newWidth, oldWidth, column) {
+      var key = column.property;
+      if (!key) {
+        var keys = Object.keys(COL_DEFS);
+        for (var i = 0; i < keys.length; i++) {
+          if (COL_DEFS[keys[i]].label === column.label) { key = keys[i]; break; }
+        }
+      }
+      if (key && this.colWidths[key] !== undefined) this.$set(this.colWidths, key, newWidth);
+    },
+    openAdd: function () {
+      this.dialogMode = 'add';
+      this.editingRow = null;
+      this.form = { custCode: '', accountCode: '', docType: '', rule: '', cost: '', remark: '' };
+      this.editDialogVisible = true;
+    },
+    openEdit: function (row) {
+      this.dialogMode = 'edit';
+      this.editingRow = row;
+      this.form = {
+        custCode: row.custCode, accountCode: row.accountCode, docType: row.docType,
+        rule: row.rule, cost: row.cost, remark: row.remark
+      };
+      this.editDialogVisible = true;
+    },
+    saveForm: function () {
+      if (!this.form.custCode || !this.form.rule) {
+        this.$message.warning('请填写客户代码并选择出账规则');
+        return;
+      }
+      if (this.transfer && this.form.docType === RESTRICTED_DOC_TYPE && RESTRICTED_RULES.indexOf(this.form.rule) === -1) {
+        this.$message.warning('目的港清派单仅支持「按同运费一起出账」或「默认可出账」');
+        return;
+      }
+      var t = nowStr();
+      if (this.dialogMode === 'add') {
+        this.rows.unshift({
+          custCode: this.form.custCode,
+          accountCode: this.form.accountCode,
+          docType: this.form.docType,
+          rule: this.form.rule,
+          cost: this.form.cost || '--',
+          remark: this.form.remark,
+          createTime: t, updateTime: t, creator: '当前用户', updater: '当前用户'
+        });
+        this.currentPage = 1;
+      } else {
+        var r = this.editingRow;
+        r.custCode = this.form.custCode;
+        r.accountCode = this.form.accountCode;
+        r.docType = this.form.docType;
+        r.rule = this.form.rule;
+        r.cost = this.form.cost || '--';
+        r.remark = this.form.remark;
+        r.updateTime = t;
+        r.updater = '当前用户';
+      }
+      this.editDialogVisible = false;
+      this.$message.success('保存成功');
+    },
+    openLog: function (row) {
+      this.currentRow = row;
+      this.logDialogVisible = true;
+    }
+  }
+});
+
+var FEE_INFO = [
+  { label: '业务单号', value: 'BKG1342-261128-6556' },
+  { label: '中转单号', value: 'UNREAL[UNREAL]' },
+  { label: '目的仓类型', value: '--' },
+  { label: '客户代码', value: '--' },
+  { label: '扣费客户代码', value: 'G1342' },
+  { label: '参考号', value: '--' },
+  { label: '运输方式', value: '海运整柜' },
+  { label: '物流产品', value: '--' },
+  { label: '提单号/海柜号', value: '--' },
+  { label: '更新后提单号/海柜号', value: '--', tip: '更新后提单号/海柜号' },
+  { label: '收件国家', value: '--' },
+  { label: '包裹数量', value: '--' },
+  { label: '计费重(KG/CBM)', value: '--', tip: '计费重(KG/CBM)' },
+  { label: '出口日期', value: '--' },
+  { label: '实收体积(CBM)', value: '--' },
+  { label: 'ETD', value: '--' },
+  { label: '单价', value: '--' },
+  { label: '单价币种', value: '--' },
+  { label: '折扣率', value: '--' },
+  { label: 'ETA', value: '--' },
+  { label: '签出时间(财务)', value: '2026-12-05 23:01:34', tip: '签出时间(财务)' },
+  { label: '启用时间', value: '--' },
+  { label: '总运费', value: '--' },
+  { label: '总额加收', value: '--' },
+  { label: '总费用', value: '--' },
+  { label: '单据状态', value: '正常' },
+  { label: '出账状态', value: '可出账' },
+  { label: '出账规则', value: '默认可出账' },
+  { label: '业务类型', value: '订舱单-标准海运整柜' },
+  { label: '始发港', value: '深圳' },
+  { label: '收入计费节点', value: '整柜完成时间' },
+  { label: '计费时间', value: '2026-11-28 19:57:27' },
+  { label: '箱型', value: 'Size-40GP' },
+  { label: '可出账时间', value: '2026-11-28 19:57:28' },
+  { label: '备注', value: '脚本-单据[订舱单-标准海运整柜]-2026-11-28', tip: '备注' },
+  { label: '关账时间', value: '--' },
+  { label: '起运国家', value: '--' },
+  { label: '目的港', value: '--' },
+  { label: '还柜时间', value: '--' },
+  { label: '实际开始时间 (ATD)', value: '--' }
+];
+
+Vue.component('fee-view', {
+  template: '#fee-view-tpl',
+  data: function () {
+    return { feeInfo: FEE_INFO, feeRows: [] };
+  },
+  methods: {
+    onBack: function () { this.$emit('back'); }
+  }
+});
+
+new Vue({
+  el: '#app',
+  data: function () {
+    return { activeMenu: 'rule', activeTab: 'transfer', sidebarCollapsed: false };
+  },
+  computed: {
+    currentMenuLabel: function () {
+      return { oa: 'OA流程申请', rule: '出账规则', fee: '应收费用明细' }[this.activeMenu];
+    }
+  },
+  methods: {
+    onMenuSelect: function (index) { this.activeMenu = index; },
+    onFeeBack: function () { this.activeMenu = 'rule'; }
+  }
+});
+</script>
+</body>
+</html>
