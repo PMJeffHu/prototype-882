@@ -176,22 +176,23 @@
   .oa-status--gray { color: #909399; }
 
   /* OA 新增弹窗 */
-  .oa-dialog .el-dialog__body { padding: 10px 20px; }
-  .oa-form-section { border-bottom: 1px solid #ebeef5; padding-bottom: 12px; margin-bottom: 12px; }
-  .oa-form-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .oa-dialog .el-dialog__body { padding: 12px 20px; max-height: calc(100vh - 170px); overflow-y: auto; }
+  .oa-form-section { border-bottom: 1px solid #ebeef5; padding-bottom: 14px; margin-bottom: 14px; }
+  .oa-form-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .oa-form-head strong { font-size: 13px; color: #409eff; }
   .oa-form-head .del { color: #409eff; cursor: pointer; font-size: 12px; }
-  .oa-form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 12px; }
-  .oa-form-item { display: flex; align-items: center; gap: 6px; }
-  .oa-form-item > label { width: 68px; flex: none; color: #606266; font-size: 12px; text-align: right; }
+  .oa-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; align-items: center; }
+  .oa-form-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .oa-form-item > label { width: 180px; flex: none; color: #606266; font-size: 12px; text-align: right; white-space: nowrap; }
   .oa-form-item .req { color: #f56c6c; margin-right: 2px; }
+  .oa-form-item.long-label > label { width: 180px; }
   .oa-form-item .ctrl { flex: 1; min-width: 0; }
-  .oa-form-extra { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; }
-  .oa-form-extra > label { width: 68px; flex: none; color: #606266; font-size: 12px; text-align: right; }
+  .oa-form-extra { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
+  .oa-form-extra > label { width: 180px; flex: none; color: #606266; font-size: 12px; text-align: right; white-space: nowrap; }
   .oa-form-extra .ctrl { flex: 1; min-width: 0; }
   .oa-add-section { background: #eef0ff; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #409eff; font-size: 18px; }
   .oa-err { color: #f56c6c; font-size: 11px; margin-top: 2px; }
-  .oa-detail-wrap { margin-top: 10px; }
+  .oa-detail-wrap { margin-top: 12px; }
   .oa-detail-table .cell { padding-left: 6px; padding-right: 6px; }
 
   /* OA 详情弹窗 */
@@ -382,27 +383,30 @@
         </div>
         <div class="oa-form-item">
           <label><span class="req">*</span>客户代码：</label>
-          <div class="ctrl">
-            <el-input v-if="index === 0" v-model="section.custCode" size="mini" style="width:100%"></el-input>
-            <el-select v-else v-model="section.custCode" size="mini" filterable style="width:100%"><el-option v-for="c in custOptions" :key="c" :label="c" :value="c"></el-option></el-select>
-          </div>
+          <div class="ctrl"><el-select v-model="section.custCode" size="mini" filterable style="width:100%"><el-option v-for="c in custOptions" :key="c" :label="c" :value="c"></el-option></el-select></div>
         </div>
         <div class="oa-form-item">
           <label><span class="req">*</span>名单类型：</label>
           <div class="ctrl"><el-input v-model="section.listType" size="mini" disabled style="width:100%"></el-input></div>
         </div>
-        <div class="oa-form-item" v-if="index > 0">
-          <label><span class="req">*</span>区域组合：</label>
-          <div class="ctrl"><el-select v-model="section.region" size="mini" style="width:100%"><el-option v-for="r in regionOptions" :key="r" :label="r" :value="r"></el-option></el-select></div>
+        <div class="oa-form-item">
+          <label><span class="req">*</span>出账节点：</label>
+          <div class="ctrl"><el-select v-model="section.node" size="mini" style="width:100%"><el-option v-for="n in nodeOptions" :key="n" :label="n" :value="n"></el-option></el-select></div>
+        </div>
+        <div class="oa-form-item long-label">
+          <label><span class="req">*</span>客户预计年度销售额（CNY）：</label>
+          <div class="ctrl"><el-input :value="section.annualSales" size="mini" style="width:100%" placeholder="请输入0 ~ 9999999999.99" @input="onAnnualSalesInput(section, $event)"></el-input></div>
+        </div>
+        <div class="oa-form-item long-label">
+          <label><span class="req">*</span>客户预计年度柜量（高柜）：</label>
+          <div class="ctrl"><el-input :value="section.annualContainers" size="mini" style="width:100%" placeholder="请输入0 ~ 9999999的整数" @input="onAnnualContainersInput(section, $event)"></el-input></div>
         </div>
       </div>
       <div class="oa-detail-wrap">
         <el-table :data="section.detailRows" size="mini" border class="oa-detail-table">
-          <el-table-column label="账户编号" min-width="150">
+          <el-table-column label="账户编号" min-width="180">
             <template slot-scope="scope">
-              <el-select v-model="scope.row.accountCodes" multiple collapse-tags filterable size="mini" placeholder="请选择账户编号" style="width:100%">
-                <el-option v-for="a in accountCodeOptions" :key="a" :label="a" :value="a"></el-option>
-              </el-select>
+              <span>{{ accountCodesText(scope.row) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="签约主体" min-width="120">
@@ -415,24 +419,9 @@
               <span>{{ scope.row.serviceSubject }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="单据类型" min-width="170">
+          <el-table-column label="审核状态" min-width="100">
             <template slot-scope="scope">
-              <el-select v-model="scope.row.docType" size="mini" filterable placeholder="请选择单据类型" style="width:100%">
-                <el-option v-for="d in docTypeOptions" :key="d" :label="d" :value="d"></el-option>
-              </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column label="出账规则" min-width="150">
-            <template slot-scope="scope">
-              <el-select v-model="scope.row.rule" size="mini" placeholder="请选择出账规则" style="width:100%">
-                <el-option v-for="r in ruleOptions" :key="r" :label="r" :value="r"></el-option>
-              </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="100">
-            <template slot-scope="scope">
-              <span class="op-link" @click="addDetailRow(section, scope.$index)">新增</span>
-              <span class="op-link" @click="removeDetailRow(section, scope.$index)">删除</span>
+              <span>{{ scope.row.auditStatus }}</span>
             </template>
           </el-table-column>
         </el-table>
@@ -798,12 +787,7 @@ var ACCOUNT_CODE_POOL = (function () {
 })();
 
 function oaNewDetailRow() {
-  var pool = ACCOUNT_CODE_POOL.slice();
-  var picks = [];
-  for (var i = 0; i < 2 && pool.length; i++) {
-    picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  }
-  return { accountCodes: picks, signSubject: '神舟大厦有限公司', serviceSubject: '易可达', docType: '', rule: '' };
+  return { accountCodes: ['ACG943101'], signSubject: '神舟大厦有限公司', serviceSubject: '易可达', auditStatus: '审核通过' };
 }
 
 function oaRandomPick(arr) {
@@ -831,6 +815,9 @@ function oaNewSection(first) {
     orderType: '中转代发',
     custCode: 'G1701',
     listType: first ? '白名单' : '--',
+    node: '按默认出账',
+    annualSales: '',
+    annualContainers: '',
     region: '',
     reason: '',
     detailRows: [oaNewDetailRow()]
@@ -862,6 +849,7 @@ Vue.component('oa-view', {
       detailLogPage: 1,
       detailLogPageSize: 20,
       orderTypeOptions: ['中转代发'],
+      nodeOptions: ['按默认出账', '按到仓/港出账'],
       regionOptions: ['选择区域组合', '华东', '华南'],
       custOptions: ['G1701', '000016', '55489', 'G1038', 'G1642'],
       accountCodeOptions: ACCOUNT_CODE_POOL,
@@ -937,16 +925,40 @@ Vue.component('oa-view', {
     removeDetailRow: function (section, index) {
       if (section.detailRows.length > 1) section.detailRows.splice(index, 1);
     },
+    accountCodesText: function (row) {
+      var v = row && row.accountCodes;
+      return Array.isArray(v) ? v.join('、') : (v || '--');
+    },
+    onAnnualSalesInput: function (section, val) {
+      var v = String(val == null ? '' : val).replace(/[^\d.]/g, '');
+      v = v.replace(/(\..*)\./g, '$1');
+      var parts = v.split('.');
+      parts[0] = parts[0].slice(0, 10);
+      if (parts.length > 1) parts[1] = parts[1].slice(0, 2);
+      v = parts.join('.');
+      if (v !== '' && Number(v) > 9999999999.99) v = '9999999999.99';
+      section.annualSales = v;
+    },
+    onAnnualContainersInput: function (section, val) {
+      var v = String(val == null ? '' : val).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+      v = v.slice(0, 7);
+      if (v !== '' && Number(v) > 9999999) v = '9999999';
+      section.annualContainers = v;
+    },
     submitAdd: function () {
       var invalid = false;
       this.addSections.forEach(function (s) {
-        if (!s.reason) invalid = true;
+        if (!s.reason || !s.node || !s.custCode) invalid = true;
+        if (s.annualSales === '' || s.annualSales === null || s.annualSales === undefined
+          || Number(s.annualSales) < 0 || Number(s.annualSales) > 9999999999.99) invalid = true;
+        if (s.annualContainers === '' || s.annualContainers === null || s.annualContainers === undefined
+          || Number(s.annualContainers) < 0 || Number(s.annualContainers) > 9999999) invalid = true;
         s.detailRows.forEach(function (d) {
-          if (!d.accountCodes || !d.accountCodes.length || !d.docType || !d.rule) invalid = true;
+          if (!d.accountCodes || !d.accountCodes.length) invalid = true;
         });
       });
       if (invalid) {
-        this.$message.warning('请填写申请原因及明细行完整信息');
+        this.$message.warning('请填写客户代码、出账节点、预计年度销售额/柜量、申请原因及明细行信息');
         return;
       }
       var first = this.addSections[0];
@@ -1052,30 +1064,21 @@ var SEED_ROWS = [
 ];
 
 var DOC_TYPES = ['国际货运单', '订舱单-标准海运整柜', '订舱单-整柜订舱', '国际送仓单', '中转物流单', '目的港清派单', '海运订舱单'];
-var TRANSFER_RULES = ['默认可出账', '按到港时间出账', '按到仓时间出账', '按同运费一起出账'];
+var TRANSFER_RULES = ['按默认出账', '按到仓/港出账'];
 var RESTRICTED_DOC_TYPE = '目的港清派单';
-var RESTRICTED_RULES = ['按同运费一起出账', '默认可出账'];
+var RESTRICTED_RULES = ['按默认出账', '按到仓/港出账'];
 var RULE_TIME_MAP = {
-  '默认可出账': '第一条流水计费时间',
-  '按到港时间出账': '到港时间',
-  '按到仓时间出账': '到仓时间',
-  '按同运费一起出账': '运费流水计费时间'
+  '按默认出账': '第一条流水计费时间',
+  '按到仓/港出账': '到仓/港时间'
 };
-var RULE_TIPS_HTML = [
-  '国际货运单：默认按签出时间出账',
-  '订舱单-标准海运整柜：默认按签出时间出账',
-  '订舱单-整柜订舱：默认按签出时间出账',
-  '国际送仓单：默认按第一条流水出账',
-  '中转物流单：默认按签出时间出账',
-  '目的港清派单：默认按第一条流水出账',
-  '海运订舱单：默认按第一条流水出账'
-].join('<br>');
+var RULE_TIPS_HTML = '&提示语&';
 
 function makeRow(a, i) {
   var remarks = ['按签出时间赋值出账规则', '客户特殊规则，需人工复核', ''];
   return {
     custCode: a[0], rule: a[1], cost: a[2],
     accountCode: 'ACCT' + ('0000' + (i + 1)).slice(-4),
+    signBiz: '中转代发',
     docType: DOC_TYPES[i % DOC_TYPES.length],
     remark: remarks[i % remarks.length],
     createTime: a[3], updateTime: a[4], creator: a[5], updater: a[6]
@@ -1085,6 +1088,7 @@ function makeRow(a, i) {
 var COL_DEFS = {
   index: { key: 'index', label: '序号', type: 'index', align: 'center' },
   custCode: { key: 'custCode', label: '客户代码', prop: 'custCode' },
+  signBiz: { key: 'signBiz', label: '签约业务', prop: 'signBiz' },
   accountCode: { key: 'accountCode', label: '账户编号', prop: 'accountCode' },
   docType: { key: 'docType', label: '单据类型', prop: 'docType', overflow: true },
   rule: { key: 'rule', label: '出账规则', prop: 'rule', custom: 'rule' },
@@ -1096,13 +1100,13 @@ var COL_DEFS = {
   op: { key: 'op', label: '操作', custom: 'op' }
 };
 var DEFAULT_COL_ORDER = {
-  transfer: ['index', 'custCode', 'accountCode', 'docType', 'rule', 'ruleTime', 'remark', 'time', 'operator', 'op'],
+  transfer: ['index', 'custCode', 'signBiz', 'docType', 'rule', 'ruleTime', 'remark', 'time', 'operator', 'op'],
   standard: ['index', 'custCode', 'rule', 'cost', 'time', 'operator', 'op']
 };
 
 function defaultColWidths(transfer) {
   return transfer
-    ? { index: 45, custCode: 85, accountCode: 80, docType: 115, rule: 115, ruleTime: 130, remark: 80, time: 190, operator: 115, op: 90 }
+    ? { index: 45, custCode: 85, signBiz: 110, docType: 115, rule: 115, ruleTime: 130, remark: 80, time: 190, operator: 115, op: 90 }
     : { index: 64, custCode: 130, rule: 150, cost: 130, time: 230, operator: 200, op: 130 };
 }
 
@@ -1339,7 +1343,7 @@ Vue.component('rule-view', {
         return;
       }
       if (this.transfer && this.form.docType === RESTRICTED_DOC_TYPE && RESTRICTED_RULES.indexOf(this.form.rule) === -1) {
-        this.$message.warning('目的港清派单仅支持「按同运费一起出账」或「默认可出账」');
+        this.$message.warning('目的港清派单仅支持「按默认出账」或「按到仓/港出账」');
         return;
       }
       var t = nowStr();
