@@ -405,6 +405,16 @@
               </el-select>
             </template>
           </el-table-column>
+          <el-table-column label="签约主体" min-width="120">
+            <template slot-scope="scope">
+              <span>{{ scope.row.signSubject }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="服务主体" min-width="100">
+            <template slot-scope="scope">
+              <span>{{ scope.row.serviceSubject }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="单据类型" min-width="170">
             <template slot-scope="scope">
               <el-select v-model="scope.row.docType" size="mini" filterable placeholder="请选择单据类型" style="width:100%">
@@ -466,6 +476,8 @@
       <el-table :data="detailRows" size="mini" border stripe class="oa-detail-view-table" style="width:100%">
         <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
         <el-table-column prop="accountCodes" label="账户编号" min-width="220" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="signSubject" label="签约主体" min-width="150" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="serviceSubject" label="服务主体" min-width="120" show-overflow-tooltip></el-table-column>
         <el-table-column prop="docType" label="单据类型" min-width="210" show-overflow-tooltip></el-table-column>
         <el-table-column prop="rule" label="出账规则" min-width="170" show-overflow-tooltip></el-table-column>
       </el-table>
@@ -791,7 +803,7 @@ function oaNewDetailRow() {
   for (var i = 0; i < 2 && pool.length; i++) {
     picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   }
-  return { accountCodes: picks, docType: '', rule: '' };
+  return { accountCodes: picks, signSubject: '神舟大厦有限公司', serviceSubject: '易可达', docType: '', rule: '' };
 }
 
 function oaRandomPick(arr) {
@@ -806,6 +818,8 @@ function oaDetailRow() {
   }
   return {
     accountCodes: picks.join('、'),
+    signSubject: '神舟大厦有限公司',
+    serviceSubject: '易可达',
     docType: oaRandomPick(DOC_TYPES),
     rule: oaRandomPick(TRANSFER_RULES)
   };
