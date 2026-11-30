@@ -201,9 +201,11 @@
   .oa-detail-dialog .dialog-footer { text-align: center !important; }
   .oa-detail-title { font-size: 13px; font-weight: 600; color: #409eff; margin: 2px 0 10px; }
   .oa-detail-title::before { content: '■'; font-size: 10px; margin-right: 6px; vertical-align: 1px; }
-  .oa-info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; margin-bottom: 14px; }
-  .oa-info-item { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
-  .oa-info-item label { width: 62px; flex: none; color: #909399; text-align: right; }
+  .oa-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; margin-bottom: 16px; }
+  .oa-info-item { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; line-height: 20px; }
+  .oa-info-item label { width: 178px; flex: none; color: #909399; text-align: left; white-space: nowrap; }
+  .oa-info-item.long { grid-column: auto; }
+  .oa-info-item.long label { width: 178px; }
   .oa-info-item span { flex: 1; min-width: 0; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .oa-detail-table-wrap { margin-bottom: 14px; }
   .oa-detail-view-table th.el-table__cell { background: #eef0ff !important; color: #303133; font-weight: 600; }
@@ -458,17 +460,19 @@
       <div class="oa-info-item"><label>更新时间：</label><span>{{ detailInfo.updateTime }}</span></div>
       <div class="oa-info-item"><label>申请人：</label><span>{{ detailInfo.applicant }}</span></div>
       <div class="oa-info-item"><label>申请原因：</label><span>{{ detailInfo.reason }}</span></div>
+      <div class="oa-info-item long"><label>出账节点：</label><span>{{ detailInfo.node }}</span></div>
+      <div class="oa-info-item long"><label>客户预计年度销售额（CNY）：</label><span>{{ detailInfo.annualSales }}</span></div>
+      <div class="oa-info-item long"><label>客户预计年度柜量（高柜）：</label><span>{{ detailInfo.annualContainers }}</span></div>
       <div class="oa-info-item"><label>附件：</label><span>{{ detailInfo.attachment }}</span></div>
     </div>
 
     <div class="oa-detail-table-wrap">
       <el-table :data="detailRows" size="mini" border stripe class="oa-detail-view-table" style="width:100%">
         <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
-        <el-table-column prop="accountCodes" label="账户编号" min-width="220" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="accountCodes" label="账户编号" min-width="150" show-overflow-tooltip></el-table-column>
         <el-table-column prop="signSubject" label="签约主体" min-width="150" show-overflow-tooltip></el-table-column>
         <el-table-column prop="serviceSubject" label="服务主体" min-width="120" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="docType" label="单据类型" min-width="210" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="rule" label="出账规则" min-width="170" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="auditStatus" label="审核状态" min-width="110" show-overflow-tooltip></el-table-column>
       </el-table>
     </div>
 
@@ -642,7 +646,7 @@
               <span class="rule-cell">{{ scope.row.rule }}</span>
             </el-tooltip>
             <span v-else-if="col.custom === 'rule'">{{ scope.row.rule }}</span>
-            <span v-else-if="col.custom === 'ruleTime'">{{ ruleTimeValue(scope.row.rule) }}</span>
+            <span v-else-if="col.custom === 'ruleTime'">{{ ruleTimeValue(scope.row) }}</span>
             <div v-else-if="col.custom === 'remark'" class="remark-cell">{{ scope.row.remark }}</div>
             <div v-else-if="col.custom === 'time'">
               <div class="cell-line"><span class="k">创建时间：</span>{{ scope.row.createTime }}</div>
@@ -795,17 +799,12 @@ function oaRandomPick(arr) {
 }
 
 function oaDetailRow() {
-  var pool = ACCOUNT_CODE_POOL.slice();
-  var picks = [];
-  for (var i = 0; i < 2 && pool.length; i++) {
-    picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  }
+  var pool = ACCOUNT_CODE_POOL;
   return {
-    accountCodes: picks.join('、'),
+    accountCodes: pool[Math.floor(Math.random() * pool.length)],
     signSubject: '神舟大厦有限公司',
     serviceSubject: '易可达',
-    docType: oaRandomPick(DOC_TYPES),
-    rule: oaRandomPick(TRANSFER_RULES)
+    auditStatus: '审核通过'
   };
 }
 
@@ -994,6 +993,9 @@ Vue.component('oa-view', {
         updateTime: row.updateTime || '--',
         applicant: row.applicant || '--',
         reason: '客户出账规则更新',
+        node: '按默认出账',
+        annualSales: '12,000,000.00',
+        annualContainers: '1,200',
         attachment: '--'
       };
       this.detailRows = [oaDetailRow(), oaDetailRow(), oaDetailRow()];
@@ -1270,7 +1272,13 @@ Vue.component('rule-view', {
       this.currentPage = 1;
     },
     onCurrentChange: function (page) { this.currentPage = page; },
-    ruleTimeValue: function (rule) { return RULE_TIME_MAP[rule] || '--'; },
+    ruleTimeValue: function (row) {
+      if (!row) return '--';
+      if (row.rule === '按默认出账') return '第一条流水计费时间';
+      if (row.docType === '订舱单-标准海运整柜') return '到仓时间';
+      if (row.docType === '订舱单-整柜订舱') return '到港时间';
+      return RULE_TIME_MAP[row.rule] || '--';
+    },
     openColumnPanel: function () {
       this.colDraftOrder = this.columnOrder.slice();
       this.colDraftVisible = Object.assign({}, this.visibleCols);
