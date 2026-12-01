@@ -530,7 +530,7 @@
 
     <div class="notice" v-if="showNotice">
       <i class="el-icon-info"></i>
-      <span v-if="transfer">中转代发客户，按默认出账规则，支持业务从OA流程申请页面发起客户出账规则更新，更新后的客户出账规则影响新单据，旧单据已有可出账时间则不更新</span>
+      <span v-if="transfer">中转代发客户，按默认出账规则，支持业务从OA流程申请页面发起头程客户出账规则更新，更新后的客户出账规则影响新单据，旧单据已有可出账时间则不更新</span>
       <span v-else>说明：转运客户未配置出账规则时，默认按成本出账规则.</span>
       <i class="el-icon-close notice-close" title="关闭" @click="showNotice = false"></i>
     </div>
@@ -830,7 +830,7 @@ var OA_ROWS = [
   ['HBMD-20261103-0001', 'ZTF-UC-202611035011', 'G1642', '仓库主体内部调整运营', '2026-11-03 09:41:55', '--', '--', '--', '2026-11-03 10:02:13', '审批中', '李想炯[zt16653]']
 ].map(function (a) {
   return {
-    applyNo: a[0], bleNo: a[1], custCode: a[2], scene: '客户出账规则更新',
+    applyNo: a[0], bleNo: a[1], custCode: a[2], scene: '头程客户出账规则更新',
     submitTime: a[4], passTime: a[5], rejectTime: a[6], withdrawTime: a[7],
     updateTime: a[8], status: a[9], applicant: a[10]
   };
@@ -863,7 +863,7 @@ function oaDetailRow() {
 
 function oaNewSection(first) {
   return {
-    scene: '客户出账规则更新',
+    scene: '头程客户出账规则更新',
     orderType: '中转代发',
     custCode: 'G1701',
     listType: first ? '白名单' : '--',
@@ -882,7 +882,7 @@ Vue.component('oa-view', {
     return {
       activeStatus: '全部',
       statusTabs: ['全部', '审批中', '审批通过', '已撤回', '已驳回', '废弃', '待推送', '推送失败'],
-      sceneOptions: ['客户出账规则更新', '主体库存导入申请', '展商资质-冷仓承运商', '仓库主体内部调整运营', '全流程主体准运'],
+      sceneOptions: ['头程客户出账规则更新', '主体库存导入申请', '展商资质-冷仓承运商', '仓库主体内部调整运营', '全流程主体准运'],
       filters: {
         applyNo: '', bleNo: '', custCode: '', scene: '', applicant: '',
         timeType: '提交时间', dateRange: null
@@ -1019,7 +1019,7 @@ Vue.component('oa-view', {
       var seq = String(Date.now()).slice(-4);
       this.rows.unshift({
         applyNo: 'HBMD-' + t.substring(0, 10).replace(/-/g, '') + '-' + seq,
-        bleNo: '--', custCode: first.custCode || 'G1701', scene: first.scene || '客户出账规则更新',
+        bleNo: '--', custCode: first.custCode || 'G1701', scene: first.scene || '头程客户出账规则更新',
         submitTime: t, passTime: '--', rejectTime: '--', withdrawTime: '--', updateTime: t,
         status: '审批中', applicant: '当前用户[zt0000]'
       });
@@ -1046,7 +1046,7 @@ Vue.component('oa-view', {
         withdrawTime: row.withdrawTime || '--',
         updateTime: row.updateTime || '--',
         applicant: row.applicant || '--',
-        reason: '客户出账规则更新',
+        reason: '头程客户出账规则更新',
         node: '按默认出账',
         annualSales: '12,000,000.00',
         annualContainers: '1,200',
