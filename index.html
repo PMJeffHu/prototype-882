@@ -297,6 +297,9 @@
         <span class="filter-label">时间：</span>
         <el-select v-model="filters.timeType" style="width:104px">
           <el-option label="提交时间" value="提交时间"></el-option>
+          <el-option label="通过时间" value="通过时间"></el-option>
+          <el-option label="驳回时间" value="驳回时间"></el-option>
+          <el-option label="撤回时间" value="撤回时间"></el-option>
           <el-option label="更新时间" value="更新时间"></el-option>
         </el-select>
         <el-date-picker v-model="filters.dateRange" type="daterange" value-format="yyyy-MM-dd" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" style="width:230px"></el-date-picker>
@@ -766,7 +769,7 @@ var OA_ROWS = [
   ['HBMD-20261124-0001', 'ZTF-UC-202611245135', '55497', '主体库存导入申请', '2026-11-24 16:56:06', '2026-11-24 16:57:38', '--', '--', '2026-11-24 16:57:38', '审批通过', '何璐妮[zt21685]'],
   ['HBMD-20261117-0001', '--', 'G1038', '展商资质-冷仓承运商', '--', '--', '--', '--', '2026-11-17 20:37:59', '推送失败', '黄凯[wb0158]'],
   ['HBMD-20261112-0002', 'ZTF-UC-202611125018', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-12 09:51:46', '审批中', '李想炯[zt16653]'],
-  ['HBMD-20261111-0002', 'ZTF-UC-202611111517', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-12 09:43:47', '已退回', '李想炯[zt16653]'],
+  ['HBMD-20261111-0002', 'ZTF-UC-202611111517', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-12 09:43:47', '已撤回', '李想炯[zt16653]'],
   ['HBMD-20261111-0001', 'ZTF-UC-202611111516', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-11 18:17:19', '废弃', '李想炯[zt16653]'],
   ['HBMD-20261110-0001', '--', 'G1345', '主体库存导入申请', '--', '--', '--', '--', '2026-11-10 17:10:37', '推送失败', '戚思凯[zt25482]'],
   ['HBMD-20261106-0001', '--', 'G1642', '仓库主体内部调整运营', '--', '--', '--', '--', '2026-11-06 10:46:13', '推送失败', '李想炯[zt16653]'],
@@ -827,7 +830,7 @@ Vue.component('oa-view', {
   data: function () {
     return {
       activeStatus: '全部',
-      statusTabs: ['全部', '审批中', '审批通过', '已退回', '已驳回', '废弃', '待推送', '推送失败'],
+      statusTabs: ['全部', '审批中', '审批通过', '已撤回', '已驳回', '废弃', '待推送', '推送失败'],
       sceneOptions: ['客户出账规则更新', '主体库存导入申请', '展商资质-冷仓承运商', '仓库主体内部调整运营', '全流程主体准运'],
       filters: {
         applyNo: '', bleNo: '', custCode: '', scene: '', applicant: '',
@@ -870,8 +873,9 @@ Vue.component('oa-view', {
         if (f.scene && r.scene !== f.scene) return false;
         if (f.applicant && r.applicant.indexOf(f.applicant) === -1) return false;
         if (f.dateRange && f.dateRange.length === 2) {
-          var t = f.timeType === '提交时间' ? r.submitTime : r.updateTime;
-          if (t === '--') return false;
+          var timeField = { '提交时间': 'submitTime', '通过时间': 'passTime', '驳回时间': 'rejectTime', '撤回时间': 'withdrawTime', '更新时间': 'updateTime' }[f.timeType] || 'submitTime';
+          var t = r[timeField];
+          if (!t || t === '--') return false;
           var d = t.substring(0, 10);
           if (d < f.dateRange[0] || d > f.dateRange[1]) return false;
         }
@@ -907,7 +911,7 @@ Vue.component('oa-view', {
       if (key && this.oaColWidths[key] !== undefined) this.$set(this.oaColWidths, key, newWidth);
     },
     statusClass: function (status) {
-      return { '审批通过': 'oa-status--pass', '审批中': 'oa-status--ing', '推送失败': 'oa-status--fail', '已驳回': 'oa-status--fail', '已退回': 'oa-status--warn', '待推送': 'oa-status--push', '废弃': 'oa-status--gray' }[status] || 'oa-status--gray';
+      return { '审批通过': 'oa-status--pass', '审批中': 'oa-status--ing', '推送失败': 'oa-status--fail', '已驳回': 'oa-status--fail', '已撤回': 'oa-status--warn', '待推送': 'oa-status--push', '废弃': 'oa-status--gray' }[status] || 'oa-status--gray';
     },
     onAdd: function () {
       this.addSections = [oaNewSection(true), oaNewSection(false)];
