@@ -602,6 +602,7 @@
         <div style="display:flex;gap:8px">
           <el-button type="primary" size="small" @click="openAdd">新增</el-button>
           <el-button size="small" v-if="transfer" @click="openRuleCfg">可出账时间配置</el-button>
+          <el-button size="small" v-if="transfer" @click="onExportList">导出列表</el-button>
         </div>
         <el-popover v-model="colPopVisible" placement="bottom-end" width="250" trigger="click">
           <div class="col-popover">
@@ -1173,6 +1174,154 @@ function nowStr() {
     ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
 
+/* ======================================================
+   极简 XLSX 导出（无第三方依赖，zip store 方式打包）
+   ====================================================== */
+var XLSX_CRC_TABLE = (function () {
+  var t = [];
+  for (var n = 0; n < 256; n++) {
+    var c = n;
+    for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function xlsxCrc32(bytes) {
+  var c = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) c = XLSX_CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function xlsxUtf8(str) { return new TextEncoder().encode(str); }
+function xlsxU16(v) { return [v & 0xFF, (v >>> 8) & 0xFF]; }
+function xlsxU32(v) { return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+
+function xlsxZip(files) {
+  var localChunks = [], centralEntries = [], offset = 0;
+  files.forEach(function (f) {
+    var nameBytes = xlsxUtf8(f.name);
+    var crc = xlsxCrc32(f.data);
+    var head = [].concat(
+      xlsxU32(0x04034b50), xlsxU16(20), xlsxU16(0), xlsxU16(0), xlsxU16(0), xlsxU16(0),
+      xlsxU32(crc), xlsxU32(f.data.length), xlsxU32(f.data.length),
+      xlsxU16(nameBytes.length), xlsxU16(0)
+    );
+    localChunks.push(new Uint8Array(head), nameBytes, f.data);
+    centralEntries.push({ name: nameBytes, crc: crc, size: f.data.length, offset: offset });
+    offset += head.length + nameBytes.length + f.data.length;
+  });
+  var cdStart = offset, cdChunks = [], cdSize = 0;
+  centralEntries.forEach(function (e) {
+    var head = [].concat(
+      xlsxU32(0x02014b50), xlsxU16(20), xlsxU16(20), xlsxU16(0), xlsxU16(0), xlsxU16(0), xlsxU16(0),
+      xlsxU32(e.crc), xlsxU32(e.size), xlsxU32(e.size),
+      xlsxU16(e.name.length), xlsxU16(0), xlsxU16(0), xlsxU16(0), xlsxU16(0),
+      xlsxU32(0), xlsxU32(e.offset)
+    );
+    cdChunks.push(new Uint8Array(head), e.name);
+    cdSize += head.length + e.name.length;
+  });
+  var eocd = new Uint8Array([].concat(
+    xlsxU32(0x06054b50), xlsxU16(0), xlsxU16(0),
+    xlsxU16(centralEntries.length), xlsxU16(centralEntries.length),
+    xlsxU32(cdSize), xlsxU32(cdStart), xlsxU16(0)
+  ));
+  var all = localChunks.concat(cdChunks, [eocd]);
+  var total = 0;
+  all.forEach(function (a) { total += a.length; });
+  var out = new Uint8Array(total), pos = 0;
+  all.forEach(function (a) { out.set(a, pos); pos += a.length; });
+  return out;
+}
+
+function xlsxColName(index) {
+  var s = '';
+  var n = index + 1;
+  while (n > 0) {
+    var m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = (n - m - 1) / 26;
+  }
+  return s;
+}
+
+function xlsxEsc(str) {
+  return String(str === null || str === undefined ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function xlsxSheetXml(headers, rows) {
+  var cols = '';
+  headers.forEach(function (h, i) {
+    cols += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' +
+      (String(h).length * 2 + 8) + '" customWidth="1"/>';
+  });
+  var all = [headers].concat(rows), body = '';
+  all.forEach(function (cells, ri) {
+    var cellXml = '';
+    cells.forEach(function (v, ci) {
+      cellXml += '<c r="' + xlsxColName(ci) + (ri + 1) + '" t="inlineStr"><is><t xml:space="preserve">' +
+        xlsxEsc(v) + '</t></is></c>';
+    });
+    body += '<row r="' + (ri + 1) + '">' + cellXml + '</row>';
+  });
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<cols>' + cols + '</cols><sheetData>' + body + '</sheetData></worksheet>';
+}
+
+function buildXlsxBlob(sheetName, headers, rows) {
+  var files = [
+    {
+      name: '[Content_Types].xml',
+      data: xlsxUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '</Types>')
+    },
+    {
+      name: '_rels/.rels',
+      data: xlsxUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>')
+    },
+    {
+      name: 'xl/workbook.xml',
+      data: xlsxUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="' + xlsxEsc(sheetName) + '" sheetId="1" r:id="rId1"/></sheets></workbook>')
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      data: xlsxUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '</Relationships>')
+    },
+    { name: 'xl/worksheets/sheet1.xml', data: xlsxUtf8(xlsxSheetXml(headers, rows)) }
+  ];
+  return new Blob([xlsxZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function downloadXlsx(filename, sheetName, headers, rows) {
+  var blob = buildXlsxBlob(sheetName, headers, rows);
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () {
+    URL.revokeObjectURL(a.href);
+    document.body.removeChild(a);
+  }, 0);
+}
+
 Vue.component('rule-view', {
   template: '#rule-view-tpl',
   props: {
@@ -1426,6 +1575,28 @@ Vue.component('rule-view', {
         }
       }
       if (key && this.colWidths[key] !== undefined) this.$set(this.colWidths, key, newWidth);
+    },
+    onExportList: function () {
+      var self = this;
+      var headers = ['序号', '客户代码', '签约业务', '单据类型', '出账规则', '可出账时间取值', '说明', '创建时间', '更新时间', '创建人', '更新人'];
+      var rows = this.filteredData.map(function (r, i) {
+        return [
+          i + 1,
+          r.custCode || '',
+          r.signBiz || '中转代发',
+          r.docType || '',
+          r.rule || '',
+          self.ruleTimeValue(r),
+          r.remark || '',
+          r.createTime || '',
+          r.updateTime || '',
+          r.creator || '',
+          r.updater || ''
+        ];
+      });
+      var stamp = nowStr().substring(0, 10).replace(/-/g, '');
+      downloadXlsx('出账规则_中转代发_' + stamp + '.xlsx', '出账规则', headers, rows);
+      this.$message.success('已导出 ' + rows.length + ' 条记录');
     },
     openRuleCfg: function () {
       this.restoreRuleCfg();
