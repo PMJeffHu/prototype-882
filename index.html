@@ -136,6 +136,13 @@
   .dialog-footer { text-align: right; }
   .log-dialog .el-dialog__body { padding-top: 8px; }
 
+  /* 可出账时间配置弹窗 */
+  .rule-cfg-dialog .el-dialog__body { max-height: calc(100vh - 200px); overflow-y: auto; }
+  .rule-cfg-text { color: #303133; font-size: 13px; }
+  .rule-cfg-log { margin-top: 14px; border-top: 1px solid #ebeef5; padding-top: 10px; }
+  .rule-cfg-log-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; margin-bottom: 8px; color: #909399; }
+  .rule-cfg-log-head:hover { color: #409eff; }
+
   /* 侧边栏布局 */
   .layout { display: flex; height: calc(100vh - 46px); position: relative; }
   .sidebar { width: 200px; flex: none; border-right: 1px solid #e8e8e8; background: #fff; overflow: hidden; transition: width .3s ease; }
@@ -361,7 +368,7 @@
         @size-change="onSizeChange"
         @current-change="onCurrentChange"
         :current-page="currentPage"
-        :page-sizes="[20, 50, 100]"
+        :page-sizes="[10, 20, 50, 100]"
         :page-size="pageSize"
         layout="total, sizes, prev, pager, next, jumper"
         :total="total">
@@ -523,7 +530,7 @@
 
     <div class="notice" v-if="showNotice">
       <i class="el-icon-info"></i>
-      <span v-if="transfer">中转代发客户，根据单据类型默认出账规则如下，支持修改。国际货运单：默认按签出时间出账；订舱单-标准海运整柜：默认按签出时间出账；订舱单-整柜订舱：默认按签出时间出账；国际送仓单：默认按第一条流水出账；中转物流单：默认按签出时间出账；目的港清派单：默认按第一条流水出账；海运订舱单：默认按第一条流水出账</span>
+      <span v-if="transfer">中转代发客户，按默认出账规则，支持业务从OA流程申请页面发起客户出账规则更新，更新后的客户出账规则影响新单据，旧单据已有可出账时间则不更新</span>
       <span v-else>说明：转运客户未配置出账规则时，默认按成本出账规则.</span>
       <i class="el-icon-close notice-close" title="关闭" @click="showNotice = false"></i>
     </div>
@@ -592,7 +599,10 @@
 
     <div class="table-panel">
       <div class="table-toolbar">
-        <el-button type="primary" size="small" @click="openAdd">新增</el-button>
+        <div style="display:flex;gap:8px">
+          <el-button type="primary" size="small" @click="openAdd">新增</el-button>
+          <el-button size="small" v-if="transfer" @click="openRuleCfg">可出账时间配置</el-button>
+        </div>
         <el-popover v-model="colPopVisible" placement="bottom-end" width="250" trigger="click">
           <div class="col-popover">
             <div class="col-pop-head">
@@ -686,14 +696,6 @@
       <el-form-item label="客户代码">
         <el-input v-model="form.custCode" placeholder="请输入客户代码"></el-input>
       </el-form-item>
-      <el-form-item label="账户编号" v-if="transfer">
-        <el-input v-model="form.accountCode" placeholder="请输入账户编号"></el-input>
-      </el-form-item>
-      <el-form-item label="单据类型" v-if="transfer">
-        <el-select v-model="form.docType" placeholder="请选择单据类型" style="width:100%">
-          <el-option v-for="d in docTypeOptions" :key="d" :label="d" :value="d"></el-option>
-        </el-select>
-      </el-form-item>
       <el-form-item label="出账规则">
         <el-select v-model="form.rule" placeholder="请选择出账规则" style="width:100%">
           <el-option v-for="r in formRuleOptions" :key="r" :label="r" :value="r"></el-option>
@@ -711,6 +713,55 @@
     <div slot="footer" class="dialog-footer">
       <el-button @click="editDialogVisible = false">取 消</el-button>
       <el-button type="primary" @click="saveForm">确 定</el-button>
+    </div>
+  </el-dialog>
+
+  <el-dialog title="可出账时间配置" class="rule-cfg-dialog" :visible.sync="ruleCfgVisible" width="880px" top="6vh">
+    <el-form :model="ruleCfgForm" label-width="100px">
+      <el-form-item label="签约业务">
+        <span class="rule-cfg-text">{{ ruleCfgForm.signBiz }}</span>
+      </el-form-item>
+      <el-form-item label="说明">
+        <el-input v-model="ruleCfgForm.remark" :disabled="!ruleCfgEditable" type="textarea" :rows="2" placeholder="请输入说明"></el-input>
+      </el-form-item>
+    </el-form>
+    <div class="oa-detail-title">单据类型可出账时间取值</div>
+    <el-table :data="ruleCfgRows" size="mini" border class="oa-detail-view-table" style="width:100%">
+      <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+      <el-table-column prop="docType" label="单据类型" min-width="200"></el-table-column>
+      <el-table-column label="出账规则" min-width="180">
+        <template slot-scope="scope">
+          <el-select v-if="!scope.row.readonly" v-model="scope.row.rule" :disabled="!ruleCfgEditable" size="mini" placeholder="请选择出账规则" style="width:100%">
+            <el-option v-for="r in ruleCfgRuleOptions" :key="r" :label="r" :value="r"></el-option>
+          </el-select>
+          <span v-else>{{ scope.row.rule }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="可出账时间取值" min-width="220">
+        <template slot-scope="scope">
+          <el-select v-if="!scope.row.readonly && scope.row.rule !== '默认规则出账'" v-model="scope.row.ruleTime" :disabled="!ruleCfgEditable" size="mini" placeholder="请选择可出账时间取值" style="width:100%">
+            <el-option v-for="t in ruleTimePickOptions" :key="t" :label="t" :value="t"></el-option>
+          </el-select>
+          <span v-else>{{ scope.row.ruleTime }}</span>
+        </template>
+      </el-table-column>
+    </el-table>
+    <div v-if="!ruleCfgEditable" class="rule-cfg-log">
+      <div class="rule-cfg-log-head" @click="ruleCfgLogOpen = !ruleCfgLogOpen">
+        <span class="oa-detail-title" style="margin:0">操作日志</span>
+        <i :class="ruleCfgLogOpen ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+      </div>
+      <el-table v-show="ruleCfgLogOpen" :data="ruleCfgLogs" size="mini" border class="oa-detail-view-table" empty-text="暂无数据" style="width:100%">
+        <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
+        <el-table-column prop="operator" label="更新人" width="150"></el-table-column>
+        <el-table-column prop="time" label="更新时间" width="170"></el-table-column>
+        <el-table-column prop="content" label="更新内容" show-overflow-tooltip></el-table-column>
+      </el-table>
+    </div>
+    <div slot="footer" class="dialog-footer">
+      <el-button v-if="!ruleCfgEditable" type="primary" @click="editRuleCfg">编辑</el-button>
+      <el-button v-if="ruleCfgEditable" type="primary" @click="submitRuleCfg">提交</el-button>
+      <el-button @click="cancelRuleCfg">取 消</el-button>
     </div>
   </el-dialog>
 
@@ -838,7 +889,7 @@ Vue.component('oa-view', {
       },
       rows: OA_ROWS,
       currentPage: 1,
-      pageSize: 20,
+      pageSize: 10,
       total: 637,
       addDialogVisible: false,
       addSections: [oaNewSection(true), oaNewSection(false)],
@@ -1073,7 +1124,7 @@ var TRANSFER_RULES = ['按默认出账', '按到仓/港出账'];
 var RESTRICTED_DOC_TYPE = '目的港清派单';
 var RESTRICTED_RULES = ['按默认出账', '按到仓/港出账'];
 var RULE_TIME_MAP = {
-  '按默认出账': '第一条流水计费时间',
+  '按默认出账': '第一条流水发生时间',
   '按到仓/港出账': '到仓/港时间'
 };
 var RULE_TIPS_HTML = '&提示语&';
@@ -1164,7 +1215,27 @@ Vue.component('rule-view', {
       })(),
       colDraftOrder: null,
       colDraftVisible: null,
-      dragColIndex: null
+      dragColIndex: null,
+      ruleCfgVisible: false,
+      ruleCfgEditable: false,
+      ruleCfgLogOpen: false,
+      ruleTimePickOptions: ['第一条流水发生时间', '到仓时间', '到港时间'],
+      ruleCfgRuleOptions: ['按到仓/港出账', '默认规则出账'],
+      ruleCfgForm: { signBiz: '中转代发', remark: '' },
+      ruleCfgRows: DOC_TYPES.map(function (t) {
+        return {
+          docType: t,
+          rule: '按到仓/港出账',
+          ruleTime: t === '订舱单-标准海运整柜' ? '到仓时间' : (t === '订舱单-整柜订舱' ? '到港时间' : '第一条流水发生时间'),
+          readonly: false
+        };
+      }).concat(DOC_TYPES.map(function (t) {
+        return { docType: t, rule: '默认规则出账', ruleTime: '第一条流水发生时间', readonly: true };
+      })),
+      ruleCfgSaved: null,
+      ruleCfgLogs: [
+        { operator: '系统', time: '2026-11-28 10:12:33', content: '初始化可出账时间配置：签约业务 中转代发；可出账时间取值 第一条流水发生时间' }
+      ]
     };
   },
   computed: {
@@ -1181,7 +1252,19 @@ Vue.component('rule-view', {
       return this.ruleOptions;
     },
     costOptions: function () { return ['是', '否', '--']; },
-    docTypeOptions: function () { return DOC_TYPES; },
+    ruleCfgActiveRows: function () {
+      return this.ruleCfgSaved ? this.ruleCfgSaved.rows : this.ruleCfgRows;
+    },
+    formTimeValue: function () {
+      return this.ruleTimeValue({ docType: this.form.docType, rule: this.form.rule });
+    },
+    docTypeOptions: function () {
+      var list = [];
+      this.ruleCfgActiveRows.forEach(function (r) {
+        if (list.indexOf(r.docType) === -1) list.push(r.docType);
+      });
+      return list;
+    },
     ruleTipsHtml: function () { return RULE_TIPS_HTML; },
     activeColumns: function () {
       var self = this;
@@ -1255,6 +1338,16 @@ Vue.component('rule-view', {
         this.colDraftVisible = null;
         this.dragColIndex = null;
       }
+    },
+    ruleCfgRows: {
+      deep: true,
+      handler: function (rows) {
+        rows.forEach(function (r) {
+          if (r.rule === '默认规则出账' && r.ruleTime !== '第一条流水发生时间') {
+            r.ruleTime = '第一条流水发生时间';
+          }
+        });
+      }
     }
   },
   methods: {
@@ -1276,11 +1369,12 @@ Vue.component('rule-view', {
     },
     onCurrentChange: function (page) { this.currentPage = page; },
     ruleTimeValue: function (row) {
-      if (!row) return '--';
-      if (row.rule === '按默认出账') return '第一条流水计费时间';
-      if (row.docType === '订舱单-标准海运整柜') return '到仓时间';
-      if (row.docType === '订舱单-整柜订舱') return '到港时间';
-      return RULE_TIME_MAP[row.rule] || '--';
+      if (!row || !row.docType) return '--';
+      var cfgRule = row.rule === '按默认出账' ? '默认规则出账' : row.rule;
+      var hit = this.ruleCfgActiveRows.filter(function (r) {
+        return r.docType === row.docType && r.rule === cfgRule;
+      })[0];
+      return hit ? hit.ruleTime : '--';
     },
     openColumnPanel: function () {
       this.colDraftOrder = this.columnOrder.slice();
@@ -1332,6 +1426,44 @@ Vue.component('rule-view', {
         }
       }
       if (key && this.colWidths[key] !== undefined) this.$set(this.colWidths, key, newWidth);
+    },
+    openRuleCfg: function () {
+      this.restoreRuleCfg();
+      this.ruleCfgEditable = false;
+      this.ruleCfgLogOpen = false;
+      this.ruleCfgVisible = true;
+    },
+    restoreRuleCfg: function () {
+      if (!this.ruleCfgSaved) return;
+      var self = this;
+      this.ruleCfgForm = Object.assign({}, this.ruleCfgSaved.form);
+      this.ruleCfgRows = this.ruleCfgSaved.rows.map(function (r) { return Object.assign({}, r); });
+    },
+    editRuleCfg: function () {
+      this.ruleCfgEditable = true;
+    },
+    cancelRuleCfg: function () {
+      this.restoreRuleCfg();
+      this.ruleCfgEditable = false;
+      this.ruleCfgVisible = false;
+    },
+    submitRuleCfg: function () {
+      var invalid = this.ruleCfgRows.some(function (r) { return !r.rule || !r.ruleTime; });
+      if (invalid) {
+        this.$message.warning('请为每个单据类型选择出账规则及可出账时间取值');
+        return;
+      }
+      var detail = this.ruleCfgRows.map(function (r) { return r.docType + '（' + r.rule + '）=' + r.ruleTime; }).join('；');
+      var content = '签约业务：' + this.ruleCfgForm.signBiz + '；可出账时间取值：' + detail +
+        (this.ruleCfgForm.remark ? '；说明：' + this.ruleCfgForm.remark : '');
+      this.ruleCfgLogs.unshift({ operator: '当前用户[zt0000]', time: nowStr(), content: content });
+      this.ruleCfgSaved = {
+        form: Object.assign({}, this.ruleCfgForm),
+        rows: this.ruleCfgRows.map(function (r) { return Object.assign({}, r); })
+      };
+      this.ruleCfgEditable = false;
+      this.ruleCfgLogOpen = false;
+      this.$message.success('提交成功，内容已锁定');
     },
     openAdd: function () {
       this.dialogMode = 'add';
@@ -1412,13 +1544,16 @@ var FEE_INFO = [
   { label: '折扣率', value: '--' },
   { label: 'ETA', value: '--' },
   { label: '签出时间(财务)', value: '2026-12-05 23:01:34', tip: '签出时间(财务)' },
-  { label: '启用时间', value: '--' },
+  { label: '到港时间', value: '--' },
+  { label: '到仓时间', value: '--' },
+  { label: '异常时间', value: '--', tip: '所有类型单据当状态为异常时，接受到异常状态的当前时间即赋值到可出账时间' },
   { label: '总运费', value: '--' },
   { label: '总额加收', value: '--' },
   { label: '总费用', value: '--' },
   { label: '单据状态', value: '正常' },
   { label: '出账状态', value: '可出账' },
   { label: '出账规则', value: '默认可出账' },
+  { label: '可出账时间取值', value: '第一条流水发生时间' },
   { label: '业务类型', value: '订舱单-标准海运整柜' },
   { label: '始发港', value: '深圳' },
   { label: '收入计费节点', value: '整柜完成时间' },
