@@ -1243,7 +1243,7 @@ var TRANSFER_RULES = ['按默认出账', '按到仓/港出账'];
 var RESTRICTED_DOC_TYPE = '目的港清派单';
 var RESTRICTED_RULES = ['按默认出账', '按到仓/港出账'];
 var RULE_TIME_MAP = {
-  '按默认出账': '第一条流水发生时间',
+  '按默认出账': '单据首次接收时间',
   '按到仓/港出账': '到仓/港时间'
 };
 var RULE_TIPS_HTML = '&提示语&';
@@ -1486,22 +1486,22 @@ Vue.component('rule-view', {
       ruleCfgVisible: false,
       ruleCfgEditable: false,
       ruleCfgLogOpen: false,
-      ruleTimePickOptions: ['第一条流水发生时间', '到仓时间', '到港时间'],
+      ruleTimePickOptions: ['单据首次接收时间', '到仓时间', '到港时间'],
       ruleCfgRuleOptions: ['按到仓/港出账', '默认规则出账'],
       ruleCfgForm: { signBiz: '中转代发', remark: '' },
       ruleCfgRows: DOC_TYPES.map(function (t) {
         return {
           docType: t,
           rule: '按到仓/港出账',
-          ruleTime: t === '订舱单-标准海运整柜' ? '到仓时间' : (t === '订舱单-整柜订舱' ? '到港时间' : '第一条流水发生时间'),
+          ruleTime: t === '订舱单-标准海运整柜' ? '到仓时间' : (t === '订舱单-整柜订舱' ? '到港时间' : '单据首次接收时间'),
           readonly: false
         };
       }).concat(DOC_TYPES.map(function (t) {
-        return { docType: t, rule: '默认规则出账', ruleTime: '第一条流水发生时间', readonly: true };
+        return { docType: t, rule: '默认规则出账', ruleTime: '单据首次接收时间', readonly: true };
       })),
       ruleCfgSaved: null,
       ruleCfgLogs: [
-        { operator: '系统', time: '2026-11-28 10:12:33', content: '初始化可出账时间配置：签约业务 中转代发；可出账时间取值 第一条流水发生时间' }
+        { operator: '系统', time: '2026-11-28 10:12:33', content: '初始化可出账时间配置：签约业务 中转代发；可出账时间取值 单据首次接收时间' }
       ]
     };
   },
@@ -1610,8 +1610,8 @@ Vue.component('rule-view', {
       deep: true,
       handler: function (rows) {
         rows.forEach(function (r) {
-          if (r.rule === '默认规则出账' && r.ruleTime !== '第一条流水发生时间') {
-            r.ruleTime = '第一条流水发生时间';
+          if (r.rule === '默认规则出账' && r.ruleTime !== '单据首次接收时间') {
+            r.ruleTime = '单据首次接收时间';
           }
         });
       }
@@ -1836,13 +1836,14 @@ var FEE_INFO = [
   { label: '到港时间', value: '--' },
   { label: '到仓时间', value: '--' },
   { label: '异常时间', value: '--', tip: '所有类型单据当状态为异常时，接受到异常状态的当前时间即赋值到可出账时间' },
+  { label: '单据首次接收时间', value: '2026-11-28 19:57:20' },
   { label: '总运费', value: '--' },
   { label: '总额加收', value: '--' },
   { label: '总费用', value: '--' },
   { label: '单据状态', value: '正常' },
   { label: '出账状态', value: '可出账' },
   { label: '出账规则', value: '默认可出账' },
-  { label: '可出账时间取值', value: '第一条流水发生时间' },
+  { label: '可出账时间取值', value: '单据首次接收时间' },
   { label: '业务类型', value: '订舱单-标准海运整柜' },
   { label: '始发港', value: '深圳' },
   { label: '收入计费节点', value: '整柜完成时间' },
