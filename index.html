@@ -870,25 +870,31 @@
     <div class="table-toolbar">
       <div style="display:flex;gap:8px">
         <el-button size="small" @click="onRetryPush">重推开票资料</el-button>
+        <el-button size="small" @click="onViewAllPlain">一键查看明文</el-button>
         <el-button type="primary" size="small" icon="el-icon-download" @click="onExport">导出列表</el-button>
       </div>
     </div>
     <el-table :data="pagedRows" size="mini" border class="oa-table" style="width:100%" empty-text="暂无数据" @selection-change="onSelectionChange">
       <el-table-column type="selection" width="45" align="center"></el-table-column>
-      <el-table-column type="index" label="序号" width="60" align="center"></el-table-column>
-      <el-table-column prop="custCode" label="客户代码" min-width="100" show-overflow-tooltip></el-table-column>
-      <el-table-column prop="accountCode" label="账户编号" min-width="130" show-overflow-tooltip></el-table-column>
-      <el-table-column prop="signSubject" label="签约主体" min-width="180" show-overflow-tooltip></el-table-column>
-      <el-table-column prop="serviceSubject" label="服务主体" min-width="200" show-overflow-tooltip></el-table-column>
-      <el-table-column prop="custSource" label="客户来源" min-width="110"></el-table-column>
-      <el-table-column prop="salesArea" label="销售区域" min-width="140" show-overflow-tooltip></el-table-column>
-      <el-table-column prop="creator" label="创建人" min-width="100"></el-table-column>
-      <el-table-column prop="createTime" label="创建时间" min-width="150"></el-table-column>
-      <el-table-column label="推送状态" min-width="100">
+      <el-table-column type="index" label="序号" width="55" align="center"></el-table-column>
+      <el-table-column prop="custCode" label="客户代码" min-width="85" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="accountCode" label="账户编号" min-width="110" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="signSubject" label="签约主体" min-width="150" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="serviceSubject" label="服务主体" min-width="150" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="custSource" label="客户来源" min-width="85"></el-table-column>
+      <el-table-column prop="salesArea" label="销售区域" min-width="110" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="creator" label="创建人" min-width="80"></el-table-column>
+      <el-table-column prop="createTime" label="创建时间" min-width="130"></el-table-column>
+      <el-table-column label="推送状态" min-width="90">
         <template slot-scope="scope"><span :class="'oa-status ' + statusClass(scope.row.status)">{{ scope.row.status }}</span></template>
       </el-table-column>
-      <el-table-column prop="updater" label="更新人" min-width="100"></el-table-column>
-      <el-table-column prop="updateTime" label="更新时间" min-width="150"></el-table-column>
+      <el-table-column prop="updater" label="更新人" min-width="80"></el-table-column>
+      <el-table-column prop="updateTime" label="更新时间" min-width="130"></el-table-column>
+      <el-table-column label="操作" width="110" align="center">
+        <template slot-scope="scope">
+          <span class="op-link" @click="onViewPlain(scope.row)">查看明文</span>
+        </template>
+      </el-table-column>
     </el-table>
     <div class="pagination-wrap">
       <el-pagination
@@ -902,6 +908,23 @@
       </el-pagination>
     </div>
   </div>
+
+  <el-dialog :title="plainTitle" :visible.sync="plainVisible" width="1250px" top="8vh">
+    <el-table :data="plainRows" size="mini" border class="oa-table" style="width:100%" empty-text="暂无数据">
+      <el-table-column type="index" label="序号" width="55" align="center"></el-table-column>
+      <el-table-column prop="custCode" label="客户代码" min-width="90"></el-table-column>
+      <el-table-column prop="accountCode" label="账户编号" min-width="120" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="signSubject" label="签约主体" min-width="150" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="serviceSubject" label="服务主体" min-width="150" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="invoiceTitle" label="发票抬头" min-width="150" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="taxNo" label="纳税人识别号" min-width="165"></el-table-column>
+      <el-table-column prop="bankName" label="开户银行" min-width="125" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="bankAccount" label="银行账号" min-width="155"></el-table-column>
+    </el-table>
+    <div slot="footer" class="dialog-footer">
+      <el-button @click="plainVisible = false">关 闭</el-button>
+    </div>
+  </el-dialog>
 </div>
 </script>
 
@@ -1859,7 +1882,7 @@ var INVOICE_ROWS = [
 ].map(function (a) {
   return {
     custCode: a[0], accountCode: a[1], signSubject: a[2], serviceSubject: a[3],
-    custSource: a[4], salesArea: a[5], creator: a[6], createTime: a[7],
+    custSource: 'GD', salesArea: a[5], creator: a[6], createTime: a[7],
     status: a[8], updater: a[9], updateTime: a[10]
   };
 });
@@ -1876,7 +1899,10 @@ Vue.component('invoice-sync-view', {
       rows: INVOICE_ROWS,
       selectedRows: [],
       currentPage: 1,
-      pageSize: 10
+      pageSize: 10,
+      plainVisible: false,
+      plainTitle: '开票资料明文',
+      plainRows: []
     };
   },
   computed: {
@@ -1927,6 +1953,35 @@ Vue.component('invoice-sync-view', {
     onSizeChange: function (size) { this.pageSize = size; this.currentPage = 1; },
     onCurrentChange: function (page) { this.currentPage = page; },
     onSelectionChange: function (val) { this.selectedRows = val; },
+    buildPlainRow: function (r) {
+      var tail = (r.accountCode || '').slice(-4);
+      return {
+        custCode: r.custCode,
+        accountCode: r.accountCode,
+        signSubject: r.signSubject,
+        serviceSubject: r.serviceSubject,
+        invoiceTitle: r.signSubject,
+        taxNo: '91310115MA1K4LQX' + tail,
+        bankName: '中国银行深圳分行',
+        bankAccount: '6228 4800 1234 ' + tail + ' 890'
+      };
+    },
+    onViewPlain: function (row) {
+      this.plainTitle = '开票资料明文 - ' + row.custCode;
+      this.plainRows = [this.buildPlainRow(row)];
+      this.plainVisible = true;
+    },
+    onViewAllPlain: function () {
+      var list = this.selectedRows.length ? this.selectedRows : this.filteredRows;
+      if (!list.length) {
+        this.$message.warning('暂无可查看的开票资料');
+        return;
+      }
+      var self = this;
+      this.plainTitle = '开票资料明文（共 ' + list.length + ' 条）';
+      this.plainRows = list.map(function (r) { return self.buildPlainRow(r); });
+      this.plainVisible = true;
+    },
     onRetryPush: function () {
       if (!this.selectedRows.length) {
         this.$message.warning('请先勾选需要重推的开票资料');
