@@ -888,9 +888,10 @@
       <el-table-column label="推送状态" min-width="90">
         <template slot-scope="scope"><span :class="'oa-status ' + statusClass(scope.row.status)">{{ scope.row.status }}</span></template>
       </el-table-column>
+      <el-table-column prop="remark" label="说明" min-width="180" show-overflow-tooltip></el-table-column>
       <el-table-column prop="updater" label="更新人" min-width="80"></el-table-column>
       <el-table-column prop="updateTime" label="更新时间" min-width="130"></el-table-column>
-      <el-table-column label="操作" width="110" align="center">
+      <el-table-column label="操作" width="110" align="center" fixed="right">
         <template slot-scope="scope">
           <span class="op-link" @click="onViewPlain(scope.row)">查看明文</span>
         </template>
@@ -1867,23 +1868,23 @@ Vue.component('fee-view', {
 });
 
 var INVOICE_ROWS = [
-  ['G1342', 'ACG134217', '神舟大厦有限公司', '易可达', '官网注册', '华北区', 'at25482', '2026-11-28 10:12:33', '推送成功', '系统', '2026-11-28 10:15:02'],
-  ['ELZ896', 'ACEL896001', '深圳市符音科', 'US ELOGISTICS SERVICE CORP', '销售录入', '美洲销售组', 'fangxue', '2026-11-27 16:05:41', '推送失败', 'fangxue', '2026-11-27 16:20:18'],
-  ['G1038', 'ACG103801', '海飞丝', '深圳易可达科技有限公司', '官网注册', '默认销售区域', '系统', '2026-11-26 09:33:12', '待推送', '系统', '2026-11-26 09:33:12'],
-  ['000016', 'AC00001601', '深圳依时货拉拉', '深圳易可达科技有限公司', '客户推荐', '默认销售区域', 'at25482', '2026-11-25 14:47:29', '推送成功', 'at25482', '2026-11-25 14:52:07'],
-  ['G1642', 'ACG164201', 'UK HAHAHA LIMITED', 'Super Smart Service ltd', '销售录入', '华北区', '李想炯', '2026-11-24 11:18:55', '推送成功', '李想炯', '2026-11-24 11:26:40'],
-  ['55489', 'AC55489001', 'Maixne', 'US ELOGISTICS SERVICE CORP', '官网注册', '美洲销售组', '黄凯', '2026-11-22 08:59:03', '推送中', '黄凯', '2026-11-22 09:01:22'],
-  ['G1529', 'ACG15291721', 'HOKIE', 'ETARGET LIMITED', '客户推荐', '美洲销售组', '系统', '2026-11-20 15:22:36', '推送失败', '系统', '2026-11-20 15:30:11'],
-  ['G3087', 'ACG308702', '123456', '深圳易可达科技有限公司', '官网注册', '测试专用产品业务勿用', 'at25482', '2026-11-18 17:44:09', '推送成功', 'at25482', '2026-11-18 17:50:33'],
-  ['G1701', 'ACG170101', 'Grupo Bimbo', 'CIRRO FULFILLMENT MEXICO', '销售录入', '战略客户部', '宋江', '2026-11-16 10:05:27', '待推送', '宋江', '2026-11-16 10:05:27'],
-  ['G5187', 'ACG518702', '完美集团', 'US ELOGISTICS SERVICE CORP', '客户推荐', '美洲销售组', 'fangxue', '2026-11-14 13:36:48', '推送成功', 'fangxue', '2026-11-14 13:41:59'],
-  ['G1453', 'ACG145302', 'ababababab', '深圳易可达科技有限公司', '官网注册', '默认销售区域', '系统', '2026-11-12 09:12:14', '推送失败', '系统', '2026-11-12 09:18:52'],
-  ['EL2842', 'ACEL284201', 'Maixne', 'US ELOGISTICS SERVICE CORP', '销售录入', '美洲销售组', '李四', '2026-11-10 18:27:05', '推送成功', '李四', '2026-11-10 18:31:37']
+  ['G1342', 'ACG134217', '神舟大厦有限公司', '易可达', '华北区', 'at25482', '2026-11-28 10:12:33', '推送成功', '--', '系统', '2026-11-28 10:15:02'],
+  ['ELZ896', 'ACEL896001', '深圳市符音科', 'US ELOGISTICS SERVICE CORP', '美洲销售组', 'fangxue', '2026-11-27 16:05:41', '推送失败', '蓝凌接口返回：开票资料已存在该账户编号', 'fangxue', '2026-11-27 16:20:18'],
+  ['G1038', 'ACG103801', '海飞丝', '深圳易可达科技有限公司', '默认销售区域', '系统', '2026-11-26 09:33:12', '待推送', '--', '系统', '2026-11-26 09:33:12'],
+  ['000016', 'AC00001601', '深圳依时货拉拉', '深圳易可达科技有限公司', '默认销售区域', 'at25482', '2026-11-25 14:47:29', '推送成功', '--', 'at25482', '2026-11-25 14:52:07'],
+  ['G1642', 'ACG164201', 'UK HAHAHA LIMITED', 'Super Smart Service ltd', '华北区', '李想炯', '2026-11-24 11:18:55', '推送成功', '--', '李想炯', '2026-11-24 11:26:40'],
+  ['55489', 'AC55489001', 'Maixne', 'US ELOGISTICS SERVICE CORP', '美洲销售组', '黄凯', '2026-11-22 08:59:03', '推送中', '--', '黄凯', '2026-11-22 09:01:22'],
+  ['G1529', 'ACG15291721', 'HOKIE', 'ETARGET LIMITED', '美洲销售组', '系统', '2026-11-20 15:22:36', '推送失败', '纳税人识别号校验不通过', '系统', '2026-11-20 15:30:11'],
+  ['G3087', 'ACG308702', '123456', '深圳易可达科技有限公司', '测试专用产品业务勿用', 'at25482', '2026-11-18 17:44:09', '推送成功', '--', 'at25482', '2026-11-18 17:50:33'],
+  ['G1701', 'ACG170101', 'Grupo Bimbo', 'CIRRO FULFILLMENT MEXICO', '战略客户部', '宋江', '2026-11-16 10:05:27', '待推送', '--', '宋江', '2026-11-16 10:05:27'],
+  ['G5187', 'ACG518702', '完美集团', 'US ELOGISTICS SERVICE CORP', '美洲销售组', 'fangxue', '2026-11-14 13:36:48', '推送成功', '--', 'fangxue', '2026-11-14 13:41:59'],
+  ['G1453', 'ACG145302', 'ababababab', '深圳易可达科技有限公司', '默认销售区域', '系统', '2026-11-12 09:12:14', '推送失败', '推送接口超时（30000ms）', '系统', '2026-11-12 09:18:52'],
+  ['EL2842', 'ACEL284201', 'Maixne', 'US ELOGISTICS SERVICE CORP', '美洲销售组', '李四', '2026-11-10 18:27:05', '推送成功', '--', '李四', '2026-11-10 18:31:37']
 ].map(function (a) {
   return {
     custCode: a[0], accountCode: a[1], signSubject: a[2], serviceSubject: a[3],
-    custSource: 'GD', salesArea: a[5], creator: a[6], createTime: a[7],
-    status: a[8], updater: a[9], updateTime: a[10]
+    custSource: 'GD', salesArea: a[4], creator: a[5], createTime: a[6],
+    status: a[7], remark: a[8], updater: a[9], updateTime: a[10]
   };
 });
 
@@ -2008,11 +2009,11 @@ Vue.component('invoice-sync-view', {
       }[status] || 'oa-status--gray';
     },
     onExport: function () {
-      var headers = ['序号', '客户代码', '账户编号', '签约主体', '服务主体', '客户来源', '销售区域', '创建人', '创建时间', '推送状态', '更新人', '更新时间'];
+      var headers = ['序号', '客户代码', '账户编号', '签约主体', '服务主体', '客户来源', '销售区域', '创建人', '创建时间', '推送状态', '说明', '更新人', '更新时间'];
       var rows = this.filteredRows.map(function (r, i) {
         return [
           i + 1, r.custCode, r.accountCode, r.signSubject, r.serviceSubject,
-          r.custSource, r.salesArea, r.creator, r.createTime, r.status, r.updater, r.updateTime
+          r.custSource, r.salesArea, r.creator, r.createTime, r.status, r.remark, r.updater, r.updateTime
         ];
       });
       var stamp = nowStr().substring(0, 10).replace(/-/g, '');
