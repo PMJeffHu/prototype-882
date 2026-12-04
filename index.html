@@ -108,6 +108,7 @@
   .cell-line { font-size: 12px; color: #909399; line-height: 19px; white-space: nowrap; }
   .cell-line .k { color: #a6a9b0; }
   .remark-cell { font-size: 12px; color: #909399; line-height: 18px; word-break: break-all; }
+  .cell-multi-line { font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rule-tips { line-height: 20px; white-space: nowrap; font-size: 12px; }
   .rule-cell { cursor: help; border-bottom: 1px dashed #c0c4cc; }
   .rule-head-tip { color: #909399; margin-left: 2px; }
@@ -555,12 +556,7 @@
           <span class="filter-label">账户编号：</span>
           <el-input v-model="filters.accountCode" placeholder="请输入账户编号" clearable style="width:150px"></el-input>
         </div>
-        <div class="filter-item" v-if="transfer">
-          <span class="filter-label">单据类型：</span>
-          <el-select v-model="filters.docType" clearable filterable placeholder="请选择单据类型" style="width:180px">
-            <el-option v-for="d in docTypeOptions" :key="d" :label="d" :value="d"></el-option>
-          </el-select>
-        </div>
+
         <div class="filter-item">
           <span class="filter-label">出账规则：</span>
           <el-select v-model="filters.rule" clearable placeholder="请选择出账规则" style="width:180px">
@@ -667,7 +663,9 @@
               <span class="rule-cell">{{ scope.row.rule }}</span>
             </el-tooltip>
             <span v-else-if="col.custom === 'rule'">{{ scope.row.rule }}</span>
-            <span v-else-if="col.custom === 'ruleTime'">{{ ruleTimeValue(scope.row) }}</span>
+            <div v-else-if="col.multi" class="cell-multi">
+              <div v-for="(it, i) in (scope.row.items || [])" :key="i" class="cell-multi-line">{{ it[col.multi] }}</div>
+            </div>
             <div v-else-if="col.custom === 'remark'" class="remark-cell">{{ scope.row.remark }}</div>
             <div v-else-if="col.custom === 'time'">
               <div class="cell-line"><span class="k">创建时间：</span>{{ scope.row.createTime }}</div>
@@ -1265,23 +1263,27 @@ var COL_DEFS = {
   custCode: { key: 'custCode', label: '客户代码', prop: 'custCode' },
   signBiz: { key: 'signBiz', label: '签约业务', prop: 'signBiz' },
   accountCode: { key: 'accountCode', label: '账户编号', prop: 'accountCode' },
-  docType: { key: 'docType', label: '单据类型', prop: 'docType', overflow: true },
+  docType: { key: 'docType', label: '单据类型', multi: 'docType' },
   rule: { key: 'rule', label: '出账规则', prop: 'rule', custom: 'rule' },
-  ruleTime: { key: 'ruleTime', label: '可出账时间取值', custom: 'ruleTime', overflow: true },
+  ruleTime: { key: 'ruleTime', label: '可出账时间取值', multi: 'ruleTime' },
   cost: { key: 'cost', label: '成本影响应收', prop: 'cost' },
   remark: { key: 'remark', label: '说明', custom: 'remark', min: true },
+  createTime: { key: 'createTime', label: '创建时间', prop: 'createTime' },
+  updateTime: { key: 'updateTime', label: '更新时间', prop: 'updateTime' },
+  creator: { key: 'creator', label: '创建人', prop: 'creator' },
+  updater: { key: 'updater', label: '更新人', prop: 'updater' },
   time: { key: 'time', label: '时间', custom: 'time' },
   operator: { key: 'operator', label: '操作人', custom: 'operator' },
   op: { key: 'op', label: '操作', custom: 'op' }
 };
 var DEFAULT_COL_ORDER = {
-  transfer: ['index', 'custCode', 'signBiz', 'docType', 'rule', 'ruleTime', 'remark', 'time', 'operator', 'op'],
+  transfer: ['index', 'custCode', 'signBiz', 'rule', 'remark', 'docType', 'ruleTime', 'createTime', 'updateTime', 'creator', 'updater', 'op'],
   standard: ['index', 'custCode', 'rule', 'cost', 'time', 'operator', 'op']
 };
 
 function defaultColWidths(transfer) {
   return transfer
-    ? { index: 45, custCode: 85, signBiz: 110, docType: 115, rule: 115, ruleTime: 130, remark: 80, time: 190, operator: 115, op: 90 }
+    ? { index: 50, custCode: 85, signBiz: 90, rule: 110, remark: 170, docType: 165, ruleTime: 140, createTime: 145, updateTime: 145, creator: 80, updater: 80, op: 110 }
     : { index: 64, custCode: 130, rule: 150, cost: 130, time: 230, operator: 200, op: 130 };
 }
 
@@ -1547,21 +1549,47 @@ Vue.component('rule-view', {
         return { key: k, label: COL_DEFS[k].label, visible: visible[k] !== false, disabled: k === 'op' };
       });
     },
+    groupedRows: function () {
+      var self = this;
+      var groups = [];
+      for (var i = 0; i < this.rows.length; i += 7) {
+        var chunk = this.rows.slice(i, i + 7);
+        var head = chunk[0];
+        groups.push({
+          custCode: head.custCode,
+          accountCode: head.accountCode,
+          signBiz: head.signBiz,
+          rule: head.rule,
+          cost: head.cost,
+          remark: head.remark,
+          createTime: head.createTime,
+          updateTime: head.updateTime,
+          creator: head.creator,
+          updater: head.updater,
+          custCodes: chunk.map(function (r) { return r.custCode; }),
+          startIndex: i,
+          endIndex: i + chunk.length,
+          items: chunk.map(function (r) {
+            return { docType: r.docType, ruleTime: self.ruleTimeValue({ docType: r.docType, rule: head.rule }) };
+          })
+        });
+      }
+      return groups;
+    },
     filteredData: function () {
       var f = this.filters;
-      return this.rows.filter(function (r) {
-        if (f.custCode && r.custCode !== f.custCode) return false;
-        if (f.accountCode && (r.accountCode || '').indexOf(f.accountCode) === -1) return false;
-        if (f.docType && r.docType !== f.docType) return false;
-        if (f.rule && r.rule !== f.rule) return false;
-        if (f.cost && r.cost !== f.cost) return false;
+      return this.groupedRows.filter(function (g) {
+        if (f.custCode && g.custCodes.indexOf(f.custCode) === -1) return false;
+        if (f.accountCode && (g.accountCode || '').indexOf(f.accountCode) === -1) return false;
+        if (f.rule && g.rule !== f.rule) return false;
+        if (f.cost && g.cost !== f.cost) return false;
         if (f.dateRange && f.dateRange.length === 2) {
-          var t = f.timeType === '创建时间' ? r.createTime : r.updateTime;
+          var t = f.timeType === '创建时间' ? g.createTime : g.updateTime;
           var d = t.substring(0, 10);
           if (d < f.dateRange[0] || d > f.dateRange[1]) return false;
         }
         if (f.operator) {
-          var op = f.operatorType === '创建人' ? r.creator : r.updater;
+          var op = f.operatorType === '创建人' ? g.creator : g.updater;
           if (op.indexOf(f.operator) === -1) return false;
         }
         return true;
@@ -1578,7 +1606,7 @@ Vue.component('rule-view', {
         {
           type: '更新', operator: r.updater, time: r.updateTime,
           content: this.transfer
-            ? '修改出账规则配置为「' + r.rule + '」，单据类型：' + r.docType
+            ? '修改出账规则配置为「' + r.rule + '」，涉及单据类型 ' + (r.items ? r.items.length : 1) + ' 项'
             : '修改出账规则配置为「' + r.rule + '」，成本影响应收：' + r.cost
         },
         {
@@ -1695,22 +1723,15 @@ Vue.component('rule-view', {
       if (key && this.colWidths[key] !== undefined) this.$set(this.colWidths, key, newWidth);
     },
     onExportList: function () {
-      var self = this;
-      var headers = ['序号', '客户代码', '签约业务', '单据类型', '出账规则', '可出账时间取值', '说明', '创建时间', '更新时间', '创建人', '更新人'];
-      var rows = this.filteredData.map(function (r, i) {
-        return [
-          i + 1,
-          r.custCode || '',
-          r.signBiz || '中转代发',
-          r.docType || '',
-          r.rule || '',
-          self.ruleTimeValue(r),
-          r.remark || '',
-          r.createTime || '',
-          r.updateTime || '',
-          r.creator || '',
-          r.updater || ''
-        ];
+      var headers = ['序号', '客户代码', '签约业务', '出账规则', '说明', '单据类型', '可出账时间取值', '创建时间', '更新时间', '创建人', '更新人'];
+      var rows = [];
+      this.filteredData.forEach(function (g) {
+        (g.items || []).forEach(function (it) {
+          rows.push([
+            rows.length + 1, g.custCode, g.signBiz || '中转代发', g.rule || '', g.remark || '',
+            it.docType, it.ruleTime, g.createTime || '', g.updateTime || '', g.creator || '', g.updater || ''
+          ]);
+        });
       });
       var stamp = nowStr().substring(0, 10).replace(/-/g, '');
       downloadXlsx('出账规则_中转代发_' + stamp + '.xlsx', '出账规则', headers, rows);
@@ -1783,7 +1804,8 @@ Vue.component('rule-view', {
         this.rows.unshift({
           custCode: this.form.custCode,
           accountCode: this.form.accountCode,
-          docType: this.form.docType,
+          docType: this.form.docType || '--',
+          signBiz: '中转代发',
           rule: this.form.rule,
           cost: this.form.cost || '--',
           remark: this.form.remark,
@@ -1792,14 +1814,24 @@ Vue.component('rule-view', {
         this.currentPage = 1;
       } else {
         var r = this.editingRow;
-        r.custCode = this.form.custCode;
-        r.accountCode = this.form.accountCode;
-        r.docType = this.form.docType;
-        r.rule = this.form.rule;
-        r.cost = this.form.cost || '--';
-        r.remark = this.form.remark;
-        r.updateTime = t;
-        r.updater = '当前用户';
+        if (r.items) {
+          for (var i = r.startIndex; i < r.endIndex; i++) {
+            this.rows[i].custCode = this.form.custCode;
+            this.rows[i].rule = this.form.rule;
+            this.rows[i].remark = this.form.remark;
+            this.rows[i].updateTime = t;
+            this.rows[i].updater = '当前用户';
+          }
+        } else {
+          r.custCode = this.form.custCode;
+          r.accountCode = this.form.accountCode;
+          r.docType = this.form.docType;
+          r.rule = this.form.rule;
+          r.cost = this.form.cost || '--';
+          r.remark = this.form.remark;
+          r.updateTime = t;
+          r.updater = '当前用户';
+        }
       }
       this.editDialogVisible = false;
       this.$message.success('保存成功');
